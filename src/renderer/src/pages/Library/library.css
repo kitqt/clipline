@@ -1,0 +1,522 @@
+/* The library around the clips: the list at the left, the head, the toolbar and what appears at the edges. */
+
+.page:has(> .lib) {
+  padding: 0;
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+.lib {
+  position: relative;
+  height: 100%;
+}
+.lib-body {
+  position: relative;
+  display: flex;
+  height: 100%;
+}
+/* Stays where it is, scroll position and all, while a clip lies over it. */
+.lib-body[data-covered] {
+  visibility: hidden;
+}
+.lib-over {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: var(--window);
+}
+.lib-main {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+/* ---------- List at the left ---------- */
+
+.lib-side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 208px;
+  min-height: 0;
+  border-right: 1px solid var(--line);
+}
+.lib-side[data-drawer] {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 4;
+  width: 232px;
+  border: 0;
+  background: var(--popover);
+  box-shadow: var(--float);
+  animation: lib-side-in var(--quick) var(--ease);
+}
+.lib-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: var(--scrim);
+  animation: appear var(--quick);
+}
+@keyframes lib-side-in {
+  from {
+    transform: translateX(-16px);
+    opacity: 0;
+  }
+}
+.lib-places {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--page-y) var(--s2) var(--s3) var(--s3);
+}
+[data-platform='win32'] .lib-places {
+  padding-right: 0;
+  scrollbar-gutter: stable;
+}
+.lib-places ul {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lib-places-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+  margin-top: var(--s3);
+  padding-left: var(--s2);
+}
+.lib-places-head h2 {
+  color: var(--ink-faint);
+  font-size: var(--text-s);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.lib-place {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  width: 100%;
+  min-height: 30px;
+  padding: 0 var(--s2);
+  border: 0;
+  border-radius: var(--r-control);
+  background: transparent;
+  color: var(--ink-soft);
+  text-align: left;
+}
+.lib-place > svg {
+  flex: none;
+}
+.lib-place > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lib-place > small {
+  color: var(--ink-faint);
+  font-size: var(--text-xs);
+}
+.lib-place:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.lib-place:active {
+  background: var(--press);
+}
+.lib-place:focus-visible {
+  outline-offset: -2px;
+}
+.lib-place[aria-current] {
+  background: var(--chosen);
+  color: var(--ink);
+  font-weight: 500;
+}
+.lib-place[aria-current] > svg {
+  color: var(--accent-ink);
+}
+.lib-place-more {
+  color: var(--ink-faint);
+}
+.lib-place-field {
+  padding: 1px 0;
+}
+.lib-places-hint {
+  padding: 2px var(--s2);
+  color: var(--ink-faint);
+  font-size: var(--text-s);
+  line-height: 16px;
+}
+
+/* The number makes way for the button on the same spot. */
+.lib-collection {
+  position: relative;
+  border-radius: var(--r-control);
+}
+.lib-collection > .btn {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  opacity: 0;
+}
+.lib-collection:is(:hover, :focus-within, [data-menu]) > .btn {
+  opacity: 1;
+}
+.lib-collection:is(:hover, :focus-within, [data-menu]) small {
+  visibility: hidden;
+}
+/* While clips are being dragged, the places they can go to stand out. */
+[data-dropping] .lib-collection {
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+.lib-places .lib-collection[data-over] {
+  background: var(--accent-wash);
+  box-shadow: inset 0 0 0 1px var(--accent-ink);
+}
+.lib-collection[data-over] .lib-place {
+  background: none;
+  color: var(--ink);
+}
+
+.lib-storage {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--s2);
+  margin: 0;
+  padding: var(--s3) 20px 14px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+  line-height: 16px;
+  text-align: left;
+}
+.lib-storage strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+.lib-storage > i {
+  width: 100%;
+  height: 4px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--track);
+}
+.lib-storage b {
+  display: block;
+  height: 100%;
+  background: var(--ink-soft);
+  transform-origin: left;
+}
+.lib-storage > i[data-full] b {
+  background: var(--warn);
+}
+.lib-storage:hover {
+  background: var(--hover);
+}
+.lib-storage:focus-visible {
+  outline-offset: -2px;
+}
+
+/* ---------- Head and toolbar ---------- */
+
+.lib-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--page-y) var(--page-x) 0 16px;
+}
+.lib-head .page-head {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.lib-head h1 {
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lib-count {
+  flex: 1;
+  padding-top: 4px;
+  color: var(--ink-soft);
+  font-size: var(--text-s);
+  white-space: nowrap;
+}
+.lib-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s3) var(--page-x) var(--s3);
+}
+.lib-toolbar .search {
+  flex: 0 1 280px;
+}
+.lib-gap {
+  flex: 1;
+}
+.lib-on {
+  min-width: 16px;
+  margin-right: -4px;
+  padding: 0 4px;
+  border-radius: var(--r-inner);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: var(--text-xs);
+  line-height: 16px;
+  text-align: center;
+}
+.lib-sizes button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  padding: 0;
+}
+
+.lib-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 var(--page-x) var(--s3);
+}
+.lib-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 var(--s2);
+  border: 0;
+  border-radius: var(--r-inner);
+  background: var(--accent-wash);
+  color: var(--accent-ink);
+  font-size: var(--text-s);
+  font-weight: 500;
+}
+.lib-chip > svg {
+  width: 10px;
+  height: 10px;
+}
+.lib-chip:hover {
+  background: color-mix(in srgb, var(--accent-ink) 22%, transparent);
+}
+.lib-chip[data-clear] {
+  background: transparent;
+  color: var(--ink-soft);
+}
+.lib-chip[data-clear]:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.popover:has(> .lib-filter) {
+  width: 440px;
+  padding-bottom: var(--s2);
+}
+.lib-filter + .lib-filter {
+  margin-top: var(--s3);
+}
+.lib-filter h3 {
+  color: var(--ink-soft);
+  font-size: var(--text-s);
+  line-height: 16px;
+}
+.lib-filter > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.lib-choice {
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: var(--control);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink);
+  font-size: var(--text-s);
+}
+.lib-choice:hover {
+  background: var(--control-hover);
+}
+.lib-choice[aria-pressed='true'] {
+  background: var(--accent);
+  box-shadow: none;
+  color: var(--on-accent);
+}
+.lib-choice[aria-pressed='true']:hover {
+  background: var(--accent-hover);
+}
+.lib-range {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  gap: var(--s2);
+  color: var(--ink-soft);
+  font-size: var(--text-s);
+}
+.lib-range .input {
+  flex: 1;
+  min-width: 0;
+}
+.lib-filters-end {
+  display: flex;
+  justify-content: flex-end;
+  margin: var(--s3) calc(-1 * var(--s2)) 0;
+  padding-top: var(--s2);
+  border-top: 1px solid var(--line);
+}
+
+/* ---------- Warnings, nothing to show, first use ---------- */
+
+.lib-warning {
+  position: relative;
+  padding: 0 var(--page-x) var(--s3);
+}
+.lib-warning .note > div {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  padding-right: 28px;
+}
+.lib-warning .note p {
+  flex: 1;
+}
+.lib-warning .note .btn {
+  margin: 0;
+}
+.lib-warning > .btn {
+  position: absolute;
+  top: 10px;
+  right: calc(var(--page-x) + var(--s2));
+}
+.lib-nothing {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  padding: 0 var(--page-x) var(--s7);
+}
+.lib-nothing > .empty {
+  justify-items: center;
+  text-align: center;
+}
+.lib-first {
+  align-self: center;
+  width: min(560px, 100% - 2 * var(--page-x));
+  margin: auto 0;
+  padding: var(--s5) 0 var(--s7);
+}
+.lib-first .row-hint {
+  line-height: 20px;
+}
+.lib-first > p {
+  margin: var(--s1) 0 var(--s4);
+  color: var(--ink-soft);
+}
+
+/* ---------- Chosen clips ---------- */
+
+.lib-chosen {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  height: 48px;
+  padding: 0 var(--s4) 0 var(--s4);
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+.lib-chosen p {
+  display: flex;
+  gap: var(--s2);
+  padding: 0 var(--s2) 0 var(--s1);
+  white-space: nowrap;
+}
+.lib-chosen strong {
+  font-weight: 500;
+}
+.lib-chosen p > span {
+  color: var(--ink-soft);
+}
+.lib-chosen hr {
+  width: 1px;
+  height: 20px;
+  margin: 0 6px;
+  border: 0;
+  background: var(--edge);
+}
+.lib-chosen .btn {
+  padding: 0 10px;
+}
+.lib-chosen .btn[data-icon-only] {
+  padding: 0;
+}
+.lib-chosen .lib-chosen-delete {
+  color: var(--bad);
+}
+.lib-chosen .lib-chosen-delete:hover:not(:disabled) {
+  background: var(--bad-wash);
+  color: var(--bad);
+}
+@container (max-width: 780px) {
+  .lib-chosen .btn > span {
+    display: none;
+  }
+}
+
+/* ---------- Files from outside ---------- */
+
+.lib-drop {
+  position: absolute;
+  inset: var(--s2);
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--accent-ink);
+  border-radius: var(--r-panel);
+  background: color-mix(in srgb, var(--window) 82%, transparent);
+  pointer-events: none;
+}
+.lib-drop p {
+  padding: var(--s3) 20px;
+  border-radius: var(--r-panel);
+  background: var(--popover);
+  box-shadow: var(--float);
+  font-size: var(--text-l);
+  font-weight: 500;
+}
+
+.lib-side {width:clamp(210px,17vw,260px);background:var(--frame-fill)}
+.lib-places {padding:18px 14px}
+.lib-places ul {gap:2px}
+.lib-place {min-height:36px;padding:0 11px;gap:11px;font-size:13.5px}
+.lib-place > svg {width:17px;height:17px}
+.lib-place > small {font-size:12px}
+.lib-place[aria-current],.lib-place[aria-current] small {background:var(--accent-wash);color:var(--accent-ink)}
+.lib-place[aria-current] small {background:none}
+.lib-places-head {margin:23px 0 6px;padding-left:10px}
+.lib-places-head:first-child {margin-top:0}
+.lib-places-head h2 {font-size:11px;text-transform:uppercase;letter-spacing:1.32px;font-weight:655}
+.lib-storage {padding:18px 22px;font-size:12px}
+.lib-storage b {background:var(--accent-ink)}
+.game-icon {width:21px;height:21px;object-fit:cover;border-radius:5px}
+.lib-head {padding-left:calc(var(--page-x) - 6px)}
+.lib-head .page-head {gap:13px}
+.lib-head .split > .btn,.lib-toolbar :is(.select,.btn,.search){min-height:34px}
+.lib-head .split-more {width:30px}
+.lib-toolbar {padding-block:20px 10px;gap:10px}
+.lib-toolbar .search {flex-basis:330px}
+.lib-toolbar .segmented button {height:30px;min-width:34px}
+.lib-toolbar .segmented button[aria-checked=true] {color:var(--accent-ink)}
+@media(max-width:1120px){.lib-toolbar .search{flex-basis:255px}}

@@ -1,0 +1,54 @@
+.toasts {
+  position: fixed;
+  right: var(--s4);
+  bottom: calc(var(--foot) + var(--s3));
+  z-index: 50;
+  display: grid;
+  gap: var(--s2);
+  width: min(380px, calc(100vw - 32px));
+}
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+  padding: 6px 6px 6px var(--s3);
+  border-radius: var(--r-panel);
+  background: var(--popover);
+  box-shadow: var(--float);
+  animation: toast-in var(--quick) var(--ease);
+}
+.toast > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 6px;
+}
+.toast[data-tone='success'] > svg {
+  color: var(--good);
+}
+.toast[data-tone='info'] > svg {
+  color: var(--ink-soft);
+}
+.toast[data-tone='warning'] > svg {
+  color: var(--warn);
+}
+.toast[data-tone='error'] > svg {
+  color: var(--bad);
+}
+.toast-body {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 0;
+}
+.toast .btn:not([data-icon-only]) {
+  color: var(--accent-ink);
+}
+.toast .btn[data-icon-only] {
+  margin-left: -4px;
+}
+@keyframes toast-in {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}

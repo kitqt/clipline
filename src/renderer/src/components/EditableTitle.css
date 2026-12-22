@@ -1,0 +1,40 @@
+.title-field {
+  width: 100%;
+  min-width: 0;
+}
+.title-edit {
+  min-width: 0;
+  color: var(--ink);
+}
+.title-edit button {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-inner);
+  background: none;
+  font-weight: inherit;
+  text-align: left;
+  cursor: text;
+}
+.title-edit button > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.title-edit svg {
+  flex: none;
+  color: var(--ink-faint);
+}
+.title-edit button:hover svg {
+  color: var(--ink);
+}
+/* The words stay where they were when the field takes their place. */
+.title-edit .input {
+  display: block;
+  min-height: 32px;
+  margin: -2px 0 -2px -9px;
+  font-weight: 600;
+}

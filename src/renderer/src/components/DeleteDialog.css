@@ -1,0 +1,6 @@
+.dialog p.delete-kept {
+  color: var(--warn);
+}
+.clip-summary ~ .check {
+  margin-top: var(--s3);
+}

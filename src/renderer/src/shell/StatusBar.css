@@ -1,0 +1,46 @@
+.foot {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  min-width: 0;
+  padding: 0 var(--s2);
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+  line-height: 16px;
+  white-space: nowrap;
+}
+.foot-space {
+  flex: 1;
+}
+.foot button,
+.foot-fact {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 var(--s2);
+  border: 0;
+  border-radius: var(--r-inner);
+  background: transparent;
+}
+.foot button:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.foot button:focus-visible {
+  outline-offset: -2px;
+}
+.foot button > span {
+  color: var(--ink-faint);
+}
+.foot svg {
+  width: 13px;
+  height: 13px;
+}
+.foot-fact[data-bad] {
+  color: var(--bad);
+}
+.foot .foot-alert {
+  color: var(--warn);
+  font-weight: 500;
+}

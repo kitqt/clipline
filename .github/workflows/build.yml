@@ -1,0 +1,73 @@
+# Builds the installers and attaches them to the run. It never publishes a release: download the files from the
+# run's page, test them, and publish by hand.
+name: Build installers
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each installer is built on its own kind of computer, because the engine is fetched for the computer that
+        # builds, and the tests then run on the system people will use.
+        include:
+          - { name: mac-apple-silicon, runner: macos-15, flags: --mac --arm64, installer: dist/*.dmg }
+          - { name: mac-intel, runner: macos-15-intel, flags: --mac --x64, installer: dist/*.dmg }
+          - { name: windows, runner: windows-2025, flags: --win --x64, installer: dist/*.exe }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+      # The script pins the engine's checksum and checks every archive against it, also one from this cache.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: vendor/downloads
+          key: engine-${{ matrix.name }}-${{ hashFiles('scripts/fetch-engine.mjs') }}
+      - run: npm run engine:fetch
+      - run: npm run build
+
+      # Without these secrets the installers are still made, but computers warn about an unknown developer.
+      - name: Make the Mac installer
+        if: runner.os == 'macOS'
+        run: npx --no-install electron-builder --config electron-builder.config.mjs ${{ matrix.flags }} --publish never
+        env:
+          CSC_LINK: ${{ secrets.MAC_CERTIFICATE }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      - name: Make the Windows installer
+        if: runner.os == 'Windows'
+        run: npx --no-install electron-builder --config electron-builder.config.mjs ${{ matrix.flags }} --publish never
+        env:
+          WIN_CSC_LINK: ${{ secrets.WINDOWS_CERTIFICATE }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: clipline-${{ matrix.name }}
+          path: ${{ matrix.installer }}
+          if-no-files-found: error
+          retention-days: 14

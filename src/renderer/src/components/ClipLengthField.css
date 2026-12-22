@@ -1,0 +1,25 @@
+.length {
+  display: grid;
+  gap: var(--s3);
+}
+.length-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+}
+.length-other {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  color: var(--ink-soft);
+}
+.length-other .input {
+  width: 72px;
+}
+.length-look {
+  color: var(--ink-soft);
+}
+.length-look[data-tone='poor'] {
+  color: var(--warn);
+}

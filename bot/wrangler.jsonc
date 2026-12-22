@@ -1,0 +1,11 @@
+// Settings for running the bot on Cloudflare. Nothing in this file is secret: the bot token is set in Cloudflare's dashboard only.
+{
+  "name": "clipline-bot",
+  "main": "src/cloudflare.ts",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "vars": { "DISCORD_APP_ID": "1584981018828480645" },
+  "d1_databases": [{ "binding": "DB", "database_name": "clipline", "database_id": "471469fe-2614-4047-8831-b54dd3830933" }]
+}

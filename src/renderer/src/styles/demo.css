@@ -1,0 +1,10 @@
+/* This import exists only in the isolated demo. Real capture uses native surfaces. */
+:root[data-demo][data-platform='darwin'] :is(.bar, .setup-top)::before{
+  content: ""; position:absolute; left:18px; top:28px; width:12px; height:12px; border-radius:50%;
+  background:#ff605b; box-shadow:20px 0 #ffbd44,40px 0 #00ca4e;
+}
+:root[data-demo] :is(.home-map-layer,.scenes-art)[data-kind='display'] {
+  background: url('/mock/drift.png') center / cover;
+  border:0; box-shadow:none;
+}
+:root[data-demo] :is(.home-map-layer,.scenes-art)[data-kind='display'] > * {display:none}

@@ -1,0 +1,1032 @@
+/* A studio that fills the window: the stage, and panels around it that scroll on their own. */
+.page:has(> .scenes) {
+  overflow: hidden;
+  padding: 0;
+  scrollbar-gutter: auto;
+}
+.scenes {
+  --side: clamp(252px, 24vw, 340px);
+  --docks: clamp(178px, 25vh, 280px);
+  display: grid;
+  grid-template:
+    'head head head side' auto
+    'stage stage stage side' minmax(0, 1fr)
+    'tools tools tools side' auto
+    'scenes layers mixer side' var(--docks) / minmax(0, 9fr) minmax(0, 11fr) minmax(0, 14fr) var(--side);
+  gap: var(--s2);
+  height: 100%;
+  padding: var(--s3);
+}
+/* Wide enough for the lists to stand beside the stage, which can then be larger. */
+@media (min-width: 1500px) {
+  .scenes {
+    --left: clamp(220px, 15vw, 290px);
+    grid-template:
+      'head head side' auto
+      'scenes stage side' minmax(120px, 26vh)
+      'layers stage side' minmax(0, 1fr)
+      'layers tools side' auto
+      'layers mixer side' auto / var(--left) minmax(0, 1fr) var(--side);
+  }
+}
+.scenes > .page-head {
+  grid-area: head;
+  gap: var(--s4);
+  min-height: 28px;
+  margin: 0;
+  padding: 0 0 var(--s1) var(--s1);
+}
+.scenes > .page-head h1 {
+  flex: none;
+  margin-right: auto;
+}
+.scenes-live,
+.scenes-problem {
+  color: var(--ink-soft);
+  font-size: var(--text-s);
+  line-height: 16px;
+}
+.scenes-live strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+.scenes-problem {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  color: var(--warn);
+}
+.scenes-problem > svg {
+  flex: none;
+}
+
+/* ---------- Panels ---------- */
+
+.scenes-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.scenes-panel > header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 32px;
+  padding: 0 2px 0 var(--s3);
+}
+.scenes-panel h2 {
+  margin-right: auto;
+  font-size: var(--text-s);
+  line-height: 16px;
+  letter-spacing: 0;
+}
+.scenes-panel-of {
+  min-width: 0;
+  padding: 0 10px 0 var(--s3);
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: var(--text-s);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-area='scenes'] {
+  grid-area: scenes;
+}
+[data-area='layers'] {
+  grid-area: layers;
+}
+[data-area='mixer'] {
+  grid-area: mixer;
+}
+[data-area='properties'] {
+  grid-area: side;
+}
+.scenes-none {
+  padding: 0 var(--s3) var(--s2);
+  color: var(--ink-soft);
+  font-size: var(--text-s);
+  line-height: 16px;
+}
+
+/* ---------- Lists ---------- */
+
+.scenes-rows {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0 var(--s1) var(--s1);
+  overflow-y: auto;
+  list-style: none;
+}
+.scenes-rows li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding-right: 2px;
+  border-radius: 5px;
+}
+.scenes-rows li:hover {
+  background: var(--hover);
+}
+.scenes-rows li[data-chosen='true'] {
+  background: var(--accent-wash);
+}
+.scenes-rows li[data-moving] {
+  opacity: 0.5;
+}
+.scenes-rows li[data-drop]::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: var(--accent-ink);
+}
+.scenes-rows li[data-drop='above']::after {
+  top: -1px;
+}
+.scenes-rows li[data-drop='below']::after {
+  bottom: -1px;
+}
+.scenes-rows[data-dragging='true'] * {
+  cursor: grabbing;
+}
+.scenes-row-pick {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+  height: 100%;
+  padding: 0 var(--s1) 0 var(--s2);
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  text-align: left;
+}
+.scenes-row-pick:focus-visible {
+  outline-offset: -2px;
+}
+.scenes-row-icon {
+  display: grid;
+  flex: none;
+  color: var(--ink-soft);
+}
+li[data-chosen='true'] .scenes-row-icon {
+  color: var(--accent-ink);
+}
+.scenes-row-icon .scenes-row-warn {
+  color: var(--warn);
+}
+.scenes-row-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scenes-rows li[data-off] :is(.scenes-row-name, .scenes-row-icon) {
+  color: var(--ink-faint);
+}
+.scenes-rows .btn {
+  width: 24px;
+  min-height: 24px;
+  border-radius: var(--r-inner);
+}
+.scenes-rows .btn:focus-visible {
+  outline-offset: -2px;
+}
+.scenes-row-keys {
+  flex: none;
+  padding: 0 6px 0 2px;
+  color: var(--ink-faint);
+  font-size: var(--text-xs);
+}
+/* Quiet until something is hidden or locked. */
+.scenes-rows .btn:not([data-set], :hover) {
+  color: var(--ink-faint);
+}
+.scenes-rows .btn[data-set] {
+  color: var(--ink);
+}
+/* It takes the place of the shortcut, so nothing slides under the pointer. */
+.scenes-row-more {
+  position: absolute;
+  right: 2px;
+}
+.scenes-rows li:not(:hover, :focus-within) .scenes-row-more {
+  opacity: 0;
+}
+.scenes-rows li:is(:hover, :focus-within):has(.scenes-row-more) .scenes-row-pick {
+  padding-right: 28px;
+}
+.scenes-rows li:is(:hover, :focus-within) .scenes-row-keys {
+  display: none;
+}
+.scenes-rows li > .scenes-row-icon {
+  padding-left: var(--s2);
+}
+.scenes-row-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 24px;
+  margin: 0 2px 0 3px;
+  padding: 0 4px;
+}
+
+/* ---------- Stage ---------- */
+
+.scenes-canvas {
+  grid-area: stage;
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.scenes-stage-fit {
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+/* Square corners: the engine paints the live picture over this exact rectangle. */
+.scenes-stage {
+  container-type: inline-size;
+  position: relative;
+  width: min(100cqw, 100cqh * 16 / 9);
+  height: min(100cqh, 100cqw * 9 / 16);
+  background: #000;
+  touch-action: none;
+}
+.scenes-stage:focus-visible {
+  outline-offset: 5px;
+}
+.scenes-stage-art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.scenes-art {
+  container-type: size;
+  position: absolute;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--control);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  color: var(--ink-soft);
+}
+.scenes-art[data-kind='display'] {
+  background: var(--surface);
+  box-shadow: none;
+}
+.scenes-art[data-kind='webcam'] {
+  background: var(--control-hover);
+  color: var(--ink);
+}
+.scenes-art[data-problem] {
+  color: var(--warn);
+}
+/* As the engine draws them: corners of a tenth of the shorter side, and a circle in the middle */
+.scenes-art[data-shape='rounded'] {
+  border-radius: calc(var(--round) / 1920 * 100cqw);
+}
+.scenes-art[data-shape='circle'] {
+  box-shadow: none;
+  clip-path: circle(closest-side);
+}
+.scenes-art-label {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 0 6px;
+  font-size: var(--text-s);
+  line-height: 16px;
+  text-align: center;
+}
+.scenes-art-label > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scenes-art-label svg {
+  width: 20px;
+  height: 20px;
+}
+@container (max-width: 56px) or (max-height: 44px) {
+  .scenes-art-label > span {
+    display: none;
+  }
+}
+.scenes-art-text {
+  container-type: normal;
+  overflow: visible;
+  background: none;
+  box-shadow: none;
+  font-family: sans-serif; /* the font measureText() uses, not the interface font */
+  font-size: calc(var(--font) / 1920 * 100cqw);
+  letter-spacing: normal;
+  text-align: center;
+  white-space: pre;
+}
+.scenes-stage-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--s3);
+  background: var(--surface);
+  color: var(--ink-soft);
+}
+.scenes-stage-guide {
+  position: absolute;
+  background: var(--accent-ink);
+  pointer-events: none;
+}
+.scenes-stage-guide[data-axis='x'] {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+.scenes-stage-guide[data-axis='y'] {
+  right: 0;
+  left: 0;
+  height: 1px;
+}
+.scenes-stage-mark {
+  position: absolute;
+  border-radius: 1px;
+  background: var(--accent-ink);
+  pointer-events: none;
+}
+.scenes-stage-mark[data-axis='x'] {
+  top: -7px;
+  height: 2px;
+}
+.scenes-stage-mark[data-axis='y'] {
+  left: -7px;
+  width: 2px;
+}
+/* Lets handles on the very edge stick out, but not run across the page. */
+.scenes-stage-over {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  overflow-clip-margin: 6px;
+  pointer-events: none;
+}
+.scenes-stage-select {
+  container-type: size;
+  position: absolute;
+  outline: 1.5px solid var(--accent-ink);
+  outline-offset: -0.5px;
+}
+.scenes-stage-select[data-editable='true'] {
+  pointer-events: auto;
+  cursor: move;
+}
+.scenes-stage-select[data-hidden='true'],
+.scenes-stage-full {
+  outline-style: dashed;
+}
+.scenes-stage-full {
+  position: absolute;
+  outline: 1px dashed var(--accent-ink);
+}
+.scenes-stage-lock {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--r-inner);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+/* Whole edges can be pulled, not only the dots: behind the live picture nobody sees those. */
+.scenes-stage [data-handle] {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin: -9px;
+}
+.scenes-stage [data-handle]::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 0 0 1.5px var(--accent);
+}
+.scenes-stage [data-handle='n'],
+.scenes-stage [data-handle='s'] {
+  right: 18px;
+  left: 18px;
+  width: auto;
+  height: 12px;
+  margin: -6px 0;
+  cursor: ns-resize;
+}
+.scenes-stage [data-handle='e'],
+.scenes-stage [data-handle='w'] {
+  top: 18px;
+  bottom: 18px;
+  width: 12px;
+  height: auto;
+  margin: 0 -6px;
+  cursor: ew-resize;
+}
+.scenes-stage [data-handle^='n'] {
+  top: 0;
+}
+.scenes-stage [data-handle^='s'] {
+  top: 100%;
+}
+.scenes-stage [data-handle$='w'] {
+  left: 0;
+}
+.scenes-stage [data-handle$='e'] {
+  left: 100%;
+}
+.scenes-stage [data-handle='nw'],
+.scenes-stage [data-handle='se'] {
+  cursor: nwse-resize;
+}
+.scenes-stage [data-handle='ne'],
+.scenes-stage [data-handle='sw'] {
+  cursor: nesw-resize;
+}
+/* On a small layer the corners are enough, or there would be nothing left to move it by. */
+@container (max-width: 56px) {
+  .scenes-stage [data-handle]:is([data-handle='n'], [data-handle='s']) {
+    display: none;
+  }
+}
+@container (max-height: 56px) {
+  .scenes-stage [data-handle]:is([data-handle='e'], [data-handle='w']) {
+    display: none;
+  }
+}
+.scenes-stage-select[data-cropping='true'] [data-handle]::before {
+  width: 12px;
+  height: 12px;
+  border-radius: 0;
+  background: none;
+  box-shadow: inset 0 0 0 3px #fff, 0 0 0 1px rgb(0 0 0 / 0.5);
+}
+.scenes-stage-select[data-cropping='true'] [data-handle='n']::before,
+.scenes-stage-select[data-cropping='true'] [data-handle='s']::before {
+  width: 20px;
+  height: 3px;
+}
+.scenes-stage-select[data-cropping='true'] [data-handle='e']::before,
+.scenes-stage-select[data-cropping='true'] [data-handle='w']::before {
+  width: 3px;
+  height: 20px;
+}
+.scenes-stage-tag {
+  position: absolute;
+  padding: 2px 7px;
+  border-radius: var(--r-inner);
+  background: var(--veil);
+  color: var(--on-veil);
+  font-size: var(--text-xs);
+  line-height: 16px;
+  white-space: nowrap;
+  translate: -50% 10px;
+}
+.scenes-stage-tag > span {
+  margin-left: var(--s2);
+  opacity: 0.7;
+}
+.scenes-stage-tag:not([data-side='below']) {
+  translate: -50% calc(-100% - 10px);
+}
+
+/* ---------- Tools under the stage ---------- */
+
+.scenes-tools {
+  grid-area: tools;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.scenes-split {
+  flex: none;
+  width: 1px;
+  height: 16px;
+  margin: 0 6px;
+  background: var(--line);
+}
+.scenes-tools > p {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: var(--text-s);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scenes-tools > output {
+  flex: none;
+  padding: 0 var(--s1) 0 var(--s3);
+  font-size: var(--text-s);
+}
+.scenes-tools > output > span {
+  margin-left: var(--s3);
+  color: var(--ink-soft);
+}
+
+/* ---------- Properties ---------- */
+
+/* On Windows the scroll bar takes the place of the margin at the right. */
+.scenes-properties {
+  --end: calc(var(--s3) - var(--bar));
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-gutter: var(--gutter);
+}
+.scenes-about,
+.scenes-hint {
+  color: var(--ink-soft);
+  font-size: var(--text-s);
+  line-height: 16px;
+}
+.scenes-about {
+  padding: 0 var(--end) var(--s3) var(--s3);
+}
+.scenes-properties > .note {
+  margin: 0 var(--end) var(--s3) var(--s3);
+}
+.scenes-group {
+  margin: 0 var(--end) 0 var(--s3);
+  border-top: 1px solid var(--line);
+}
+.scenes-group > header {
+  display: flex;
+  align-items: center;
+  height: 32px;
+}
+.scenes-group > header > .btn {
+  margin-right: max(-6px, -1 * var(--end));
+}
+.scenes-group h3 {
+  flex: 1;
+  height: 100%;
+}
+.scenes-group h3 > button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: var(--text-s);
+  font-weight: 500;
+  text-align: left;
+}
+.scenes-group h3 > button:focus-visible {
+  outline-offset: -2px;
+}
+.scenes-group h3 svg {
+  width: 10px;
+  height: 10px;
+  color: var(--ink-faint);
+  transition: rotate var(--quick) var(--ease);
+}
+.scenes-group h3 > button:hover svg {
+  color: var(--ink);
+}
+.scenes-group h3 > button[aria-expanded='true'] svg {
+  rotate: 90deg;
+}
+.scenes-group > div:not([hidden]) {
+  display: grid;
+  gap: var(--s2);
+  padding: 2px 0 var(--s3);
+}
+.scenes-group > div > .btn {
+  justify-self: start;
+}
+.scenes-field {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr);
+  align-items: center;
+  gap: 0 var(--s2);
+  min-width: 0;
+}
+.scenes-field:has(> .scenes-field-value) {
+  grid-template-columns: 68px minmax(0, 1fr) auto;
+}
+.scenes-field[data-wide] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s1);
+}
+.scenes-field-label {
+  color: var(--ink-soft);
+  font-size: var(--text-s);
+  line-height: 16px;
+}
+.scenes-field-value {
+  min-width: 36px;
+  color: var(--ink-soft);
+  font-size: var(--text-s);
+  text-align: right;
+}
+.scenes-field[data-wide] .select {
+  width: 100%;
+  max-width: none;
+}
+.scenes-field[data-wide] .segmented {
+  display: flex;
+}
+.scenes-field[data-wide] .segmented > button {
+  flex: 1;
+  padding: 0 var(--s1);
+}
+.scenes-numbers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 28px;
+  gap: var(--s2) 6px;
+}
+.scenes-numbers[data-pairs],
+.scenes-numbers:not(:has(.btn)) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.scenes-numbers:not(:has(.btn)) > span {
+  display: none;
+}
+.scenes-number {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  height: 28px;
+  padding: 0 var(--s2);
+  border: 1px solid var(--edge);
+  border-radius: var(--r-control);
+  background: var(--well);
+  color: var(--ink-faint);
+  font-size: var(--text-s);
+  transition: border-color var(--quick);
+}
+.scenes-number:hover:not([data-disabled]) {
+  border-color: var(--edge-hover);
+}
+.scenes-number:focus-within {
+  border-color: var(--accent-ink);
+  outline: 1px solid var(--accent-ink);
+}
+.scenes-number[data-disabled] {
+  opacity: 0.5;
+}
+.scenes-number > input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--ink);
+  font-size: var(--text-m);
+  text-align: right;
+}
+.scenes-align {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 max(-6px, -1 * var(--end)) 0 -6px;
+}
+.scenes-buttons {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.scenes-buttons > .btn {
+  padding: 0 var(--s1);
+}
+.scenes-locked,
+.scenes-switch,
+.scenes-file {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 28px;
+}
+.scenes-locked > span,
+.scenes-switch > span,
+.scenes-file > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.scenes-locked > svg {
+  flex: none;
+  color: var(--ink-soft);
+}
+.scenes-file > span {
+  white-space: nowrap;
+}
+.scenes-color {
+  display: flex;
+  gap: 6px;
+}
+.scenes-color > .input {
+  width: 0;
+  flex: 1;
+}
+.scenes-color > input[type='color'] {
+  flex: none;
+  width: 40px;
+  height: 28px;
+  padding: 3px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-control);
+  background: var(--well);
+}
+.scenes-color > input[type='color']::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.scenes-color > input[type='color']::-webkit-color-swatch {
+  border: 0;
+  border-radius: 3px;
+}
+.scenes-keys {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--text-s);
+  line-height: 16px;
+}
+.scenes-keys > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+.scenes-keys dt {
+  color: var(--ink-soft);
+}
+.scenes-keys dd {
+  margin: 0;
+  white-space: pre;
+}
+
+/* ---------- Choosing a kind of layer or scene ---------- */
+
+.popover:has(> .scenes-choices) {
+  padding: var(--s1);
+}
+.popover:has(> .scenes-choices) > header {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  min-height: 32px;
+  padding: 0 var(--s2);
+}
+.popover:has(> .scenes-choices) > header > .btn {
+  margin-left: -6px;
+}
+.popover:has(> .scenes-choices) h2 {
+  font-size: var(--text-m);
+}
+.scenes-choices {
+  max-height: min(400px, 100vh - 140px);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.scenes-choices button {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  column-gap: var(--s3);
+  width: 100%;
+  min-height: 32px;
+  padding: 5px var(--s2);
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  text-align: left;
+}
+.scenes-choices button:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--hover);
+}
+.scenes-choices button:focus-visible {
+  outline-offset: -2px;
+}
+.scenes-choices button:disabled {
+  color: var(--ink-faint);
+}
+.scenes-choices svg {
+  color: var(--ink-soft);
+}
+.scenes-choices button:disabled svg {
+  color: var(--ink-faint);
+}
+.scenes-choices svg:has(~ span) {
+  grid-row: span 2;
+}
+.scenes-choices strong {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scenes-choices button > span {
+  color: var(--ink-soft);
+  font-size: var(--text-s);
+  line-height: 16px;
+}
+.scenes-shortcut {
+  margin-top: var(--s3);
+}
+
+/* ---------- Sound ---------- */
+
+.scenes-strips {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  align-content: start;
+  min-height: 0;
+  overflow-y: auto;
+}
+.scenes-strip {
+  padding: 0 var(--s3) var(--s1);
+}
+.scenes-strip > header {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  height: 26px;
+  margin-right: -8px;
+}
+.scenes-strip h3 {
+  flex: none;
+  font-size: var(--text-s);
+}
+.scenes-strip > header > :is(.select, .scenes-strip-about) {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink-soft);
+  font-size: var(--text-s);
+}
+.scenes-strip > header > .select {
+  max-width: none;
+  min-height: 22px;
+  padding: 0 18px 0 6px;
+  border-color: transparent;
+  background-color: transparent;
+  background-position: right 0 center;
+}
+.scenes-strip > header > .select:hover {
+  border-color: var(--edge);
+}
+.scenes-strip > header > .select[data-missing] {
+  color: var(--warn);
+}
+.scenes-strip-about {
+  padding: 0 7px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scenes-strip > header > .btn {
+  width: 24px;
+  min-height: 24px;
+}
+.scenes-scale > div:last-child {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 1px;
+  color: var(--ink-faint);
+  font-size: var(--text-xs);
+  line-height: 12px;
+}
+.scenes-fader {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  height: 26px;
+  margin-left: -6px;
+}
+.scenes-fader > .btn {
+  width: 24px;
+  min-height: 24px;
+}
+.scenes-fader-value {
+  flex: none;
+  min-width: 48px;
+  color: var(--ink-soft);
+  font-size: var(--text-s);
+  text-align: right;
+}
+.scenes-strip[data-muted] .scenes-scale {
+  opacity: 0.45;
+}
+.scenes-strip[data-silent] > header {
+  color: var(--ink-soft);
+}
+.scenes-strip[data-silent] > p {
+  color: var(--ink-soft);
+  font-size: var(--text-s);
+  line-height: 16px;
+}
+.scenes-strip[data-silent] > header > .btn {
+  width: auto;
+  margin: 0 8px 0 auto;
+  padding: 0 10px;
+  font-size: var(--text-s);
+}
+
+.scenes-gear {
+  display: grid;
+  gap: var(--s3);
+}
+.scenes-gear h2 {
+  font-size: var(--text-m);
+}
+.scenes-gear hr {
+  width: 100%;
+  height: 1px;
+  margin: 0;
+  border: 0;
+  background: var(--line);
+}
+.scenes-gear .segmented {
+  display: flex;
+}
+.scenes-gear .segmented > button {
+  flex: 1;
+}
+.scenes-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+}
+.scenes-gear p {
+  margin: 0;
+}
+.scenes-apps {
+  max-height: 220px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+/* See the note at the end of app.css. */
+@media (forced-colors: active) {
+  .scenes-panel,
+  .scenes-canvas {
+    border: 1px solid;
+  }
+  .scenes-rows li[data-chosen='true'] {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+  .scenes-rows li[data-chosen='true'] * {
+    background: none;
+    color: HighlightText;
+  }
+}
+
+.scenes {gap:14px;padding:20px var(--page-x) 21px;--docks:clamp(200px,26vh,285px)}
+.scenes > .page-head {padding:0}
+.scenes-live {font-size:13px}
+.scenes > .page-head .segmented button {min-height:29px;padding-inline:14px}
+.scenes-panel {border-radius:var(--r-panel)}
+.scenes-panel > header {padding:0 10px 0 16px;height:43px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.scenes-panel h2 {font-size:14px;letter-spacing:-.2px}
+.scenes-rows {padding:2px 8px 8px}
+.scenes-rows li {min-height:35px}
+.scenes-rows li[data-chosen='true'] {color:var(--accent-ink)}
+.scenes-canvas {border-radius:var(--r-panel);background:var(--well)}
+.scenes-panel[data-area=properties] > :not(header) {padding-inline:17px}
+.scenes-panel[data-area=properties] summary {padding-block:10px;font-weight:560}
+.scenes-panel[data-area=properties] .segmented button{min-height:28px}
+@media(max-height:795px),(max-width:1120px){
+ .scenes {padding:12px;gap:8px;--docks:196px}
+ .scenes-panel>header {height:32px;margin-bottom:0}
+ .scenes-rows li {min-height:29px}
+ .scenes-panel[data-area=properties] > :not(header) {padding-inline:12px}
+}

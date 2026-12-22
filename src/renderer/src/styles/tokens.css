@@ -1,0 +1,411 @@
+/* The look of the app in one place. Pages use these variables and never raw colours, so every theme and accent works.
+
+   Levels    frame (rail and bars) < window (the page) < surface (panels) < control < popover: one small step each.
+             A hairline separates only what the step does not.
+   Accent    chosen by the person, Glacier unless changed: the main action, the selection and "on". --accent is a fill under
+             white text, --accent-ink the same colour for text, icons and lines. Red is only for recording.
+   Type      Inter, 13/20 base. 11 small print, 12 secondary, 13 text, 15 panel titles, 20 page titles.
+             Weight and tone come before size: 400 reading, 500 controls and names, 600 titles.
+   Space     4px grid. Controls are 28 high, 32 for a page's main action. Icons are 16, 20 in the rail.
+   Corners   4 inside a control, 6 controls and pictures, 10 panels and anything that floats.
+   Motion    140ms, only to answer an action or show a real change. */
+@import '@fontsource-variable/inter/opsz.css';
+
+:root {
+  --frame-fill: #111317;
+  --window: #0d0f12;
+  --surface: #171a1f;
+  --surface-raised: #1f232a;
+  --control: #252930;
+  --control-hover: #313640;
+  --popover: #20242b;
+  --well: #101216;
+  --line: rgb(255 255 255 / 0.075);
+  --edge: rgb(255 255 255 / 0.12);
+  --edge-hover: rgb(255 255 255 / 0.22);
+  /* Laid over whatever is there: pointed at, pressed, chosen */
+  --hover: rgb(255 255 255 / 0.055);
+  --press: rgb(255 255 255 / 0.035);
+  --chosen: rgb(255 255 255 / 0.095);
+  --scrim: rgb(0 0 0 / 0.56);
+  --track: #47474e;
+  --track-hover: #54545c;
+  --knob: #f4f4f6;
+
+  --ink: #f3f5f7;
+  --ink-soft: #afb5c0;
+  --ink-faint: #939ba9;
+
+  /* On top of pictures, which look the same in every theme */
+  --veil: rgb(12 12 14 / 0.78);
+  --on-veil: #f2f2f4;
+
+  --accent: #2f69db;
+  --accent-hover: #3971e0;
+  --accent-press: #285cc3;
+  --accent-ink: #79a8ff;
+  --on-accent: #ffffff;
+  --accent-wash: color-mix(in srgb, var(--accent-ink) 14%, transparent);
+
+  --record: #cf3f44;
+  --record-hover: #c2363b;
+  --record-ink: #f0696c;
+  --record-wash: color-mix(in srgb, var(--record-ink) 14%, transparent);
+  --on-record: #ffffff;
+  --good: #65e4b1;
+  --warn: #d8a657;
+  --bad: #ee8f88;
+  --warn-wash: color-mix(in srgb, var(--warn) 12%, transparent);
+  --bad-wash: color-mix(in srgb, var(--bad) 12%, transparent);
+
+  --font: 'Inter Variable', system-ui, sans-serif;
+  --text-xs: 11px;
+  --text-s: 12px;
+  --text-m: 13px;
+  --text-l: 16px;
+  --text-xl: 25px;
+
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+
+  --r-inner: 4px;
+  --r-control: 8px;
+  --r-media: 10px;
+  --r-panel: 14px;
+
+  --float: 0 0 0 1px var(--edge), 0 12px 32px rgb(0 0 0 / 0.42), 0 2px 6px rgb(0 0 0 / 0.3);
+  --quick: 140ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* The frame around every page. --top is also the height of the title bar in src/main/window.ts */
+  --top: 68px;
+  --rail: 72px;
+  --foot: 36px;
+  --page-x: clamp(20px, 2.35vw, 44px);
+  --page-y: clamp(18px, 2.8vh, 36px);
+
+  /* What Windows needs and macOS does not: its buttons sit over the bar and its scroll bars take up room. */
+  --buttons: 0px; /* the width of the window buttons, at the right end of the top bar */
+  --bar: 0px; /* the width of a scroll bar, which pages take off their right margin */
+  --gutter: auto;
+
+  color-scheme: dark;
+}
+:root[data-platform='win32'] {
+  --buttons: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100vw - 138px)));
+  --bar: 12px;
+  --gutter: stable;
+}
+
+/* ---------- Themes ---------- */
+
+:root[data-theme='black'] {
+  --frame-fill: #000000;
+  --window: #070708;
+  --surface: #111113;
+  --surface-raised: #18181b;
+  --control: #171a1f;
+  --control-hover: #2b2b30;
+  --popover: #1a1a1d;
+  --well: #000000;
+  --line: rgb(255 255 255 / 0.1);
+}
+:root[data-theme='light'] {
+  --frame-fill: #e9e9ec;
+  --window: #f7f7f8;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --control: #ffffff;
+  --control-hover: #f0f0f3;
+  --popover: #ffffff;
+  --well: #f3f5f7;
+  --line: rgb(18 18 28 / 0.11);
+  --edge: rgb(18 18 28 / 0.18);
+  --edge-hover: rgb(18 18 28 / 0.34);
+  --hover: rgb(18 18 28 / 0.05);
+  --press: rgb(18 18 28 / 0.09);
+  --chosen: rgb(18 18 28 / 0.09);
+  --scrim: rgb(20 20 28 / 0.36);
+  --track: #b9b9c2;
+  --track-hover: #a6a6b1;
+  --knob: #ffffff;
+
+  --ink: #1b1b20;
+  --ink-soft: #54545f;
+  --ink-faint: #646470;
+
+  --accent-ink: #2459c4;
+  --record-ink: #bd2f35;
+  --good: #1f7d47;
+  --warn: #8d5b06;
+  --bad: #b8322b;
+
+  --float: 0 0 0 1px rgb(18 18 28 / 0.12), 0 12px 32px rgb(18 18 28 / 0.18), 0 2px 6px rgb(18 18 28 / 0.1);
+  color-scheme: light;
+}
+
+/* ---------- Accents ---------- */
+
+:root[data-accent='violet'] {
+  --accent: #6f4fd6;
+  --accent-hover: #7a5bdf;
+  --accent-press: #6143c1;
+  --accent-ink: #ac96ff;
+}
+:root[data-accent='green'] {
+  --accent: #6be8c1;
+  --accent-hover: #88f6d3;
+  --accent-press: #47cfa6;
+  --accent-ink: #6be8c1;
+  --on-accent: #07251d;
+}
+:root[data-accent='orange'] {
+  --accent: #b1520f;
+  --accent-hover: #bb5a16;
+  --accent-press: #9b470b;
+  --accent-ink: #efa063;
+}
+:root[data-accent='pink'] {
+  --accent: #bd3279;
+  --accent-hover: #c83d84;
+  --accent-press: #a62969;
+  --accent-ink: #f28cba;
+}
+:root[data-accent='grey'] {
+  --accent: #5b5e6b;
+  --accent-hover: #666977;
+  --accent-press: #4f525e;
+  --accent-ink: #c0c3d0;
+}
+:root[data-theme='light'][data-accent='violet'] {
+  --accent-ink: #5b3bc2;
+}
+:root[data-theme='light'][data-accent='green'] {
+  --accent-ink: #0b7253;
+  --accent: #096f53;
+  --accent-hover: #085d46;
+  --accent-press: #064738;
+  --on-accent: #fff;
+}
+:root[data-theme='light'][data-accent='orange'] {
+  --accent-ink: #97450b;
+}
+:root[data-theme='light'][data-accent='pink'] {
+  --accent-ink: #a52868;
+}
+:root[data-theme='light'][data-accent='grey'] {
+  --accent-ink: #454854;
+}
+
+
+:root[data-accent='glacier'], [data-palette='glacier'] {
+  --palette-window: #08131E;
+  --palette-panel: #122436;
+  --palette-primary: #69DCFF;
+  --palette-secondary: #A6ABFF;
+  --palette-text: #F4F9FF;
+  --palette-soft: #B3C5DA;
+  --palette-faint: #96ACC4;
+  --palette-button: #052333;
+  --light-primary: #006587;
+  --light-secondary: #5354a7;
+}
+
+:root[data-accent='afterglow'], [data-palette='afterglow'] {
+  --palette-window: #120F1A;
+  --palette-panel: #211C2D;
+  --palette-primary: #FFA66B;
+  --palette-secondary: #C3A3FF;
+  --palette-text: #FFF8F2;
+  --palette-soft: #BFB8CE;
+  --palette-faint: #A29BB5;
+  --palette-button: #30170A;
+  --light-primary: #a6460d;
+  --light-secondary: #6d43ad;
+}
+
+:root[data-accent='apex'], [data-palette='apex'] {
+  --palette-window: #10130F;
+  --palette-panel: #1D231D;
+  --palette-primary: #C1F75E;
+  --palette-secondary: #9DD8E7;
+  --palette-text: #F3F7ED;
+  --palette-soft: #C0C9BB;
+  --palette-faint: #9EAB9A;
+  --palette-button: #18210B;
+  --light-primary: #436400;
+  --light-secondary: #226879;
+}
+
+:root[data-accent='velvet'], [data-palette='velvet'] {
+  --palette-window: #190F17;
+  --palette-panel: #2C1A27;
+  --palette-primary: #FF92BF;
+  --palette-secondary: #FFD08F;
+  --palette-text: #FFF6FA;
+  --palette-soft: #D1B9C8;
+  --palette-faint: #B498AA;
+  --palette-button: #310D1E;
+  --light-primary: #a12860;
+  --light-secondary: #915307;
+}
+
+/* Named palettes tint the dark theme. Black stays black. Light uses darker controls. */
+:root:is([data-accent='glacier'], [data-accent='afterglow'], [data-accent='apex'], [data-accent='velvet']) {
+  --accent: var(--palette-primary);
+  --accent-ink: var(--accent);
+  --on-accent: var(--palette-button);
+  --secondary: var(--palette-secondary);
+  --accent-hover: color-mix(in srgb, var(--accent) 81%, white);
+  --accent-press: color-mix(in srgb, var(--accent) 85%, black);
+}
+:root:is([data-accent='glacier'], [data-accent='afterglow'], [data-accent='apex'], [data-accent='velvet'])[data-theme='dark'] {
+  --window: var(--palette-window);
+  --surface: var(--palette-panel);
+  --ink: var(--palette-text);
+  --ink-soft: var(--palette-soft);
+  --ink-faint: var(--palette-faint);
+  --frame-fill: color-mix(in srgb, var(--window) 62%, var(--surface));
+  --surface-raised: color-mix(in srgb, var(--surface) 94%, white);
+  --control: color-mix(in srgb, var(--surface) 93%, white);
+  --control-hover: color-mix(in srgb, var(--surface) 86%, white);
+  --well: color-mix(in srgb, var(--window) 84%, black);
+  --popover: var(--surface-raised);
+  --track: color-mix(in srgb, var(--surface) 79%, white);
+  --track-hover: color-mix(in srgb, var(--surface) 70%, white);
+}
+:root:is([data-accent='glacier'], [data-accent='afterglow'], [data-accent='apex'], [data-accent='velvet'])[data-theme='light'] {
+  --accent: var(--light-primary);
+  --secondary: var(--light-secondary);
+  --on-accent: #fff;
+  --accent-hover: color-mix(in srgb, var(--accent) 89%, black);
+}
+@media (forced-colors: none) {
+  :root:is([data-accent='glacier'], [data-accent='afterglow'], [data-accent='apex'], [data-accent='velvet']) .brand-mark path:first-child { fill: var(--secondary); }
+  :root:is([data-accent='glacier'], [data-accent='afterglow'], [data-accent='apex'], [data-accent='velvet']) .buffer-ribbon div { background: linear-gradient(90deg, var(--secondary), var(--accent) 95%); }
+  :root:is([data-accent='glacier'], [data-accent='afterglow'], [data-accent='apex'], [data-accent='velvet']) .meter { background: linear-gradient(90deg, var(--secondary) 0 64%, #edc664 75% 85%, #fc6e6f 92%); }
+  :root:is([data-accent='glacier'], [data-accent='afterglow'], [data-accent='apex'], [data-accent='velvet']) .clip-line-wave path { fill: var(--secondary); }
+  :root:is([data-accent='glacier'], [data-accent='afterglow'], [data-accent='apex'], [data-accent='velvet']) .clip-line-wave { background: color-mix(in srgb, var(--secondary) 12%, transparent); }
+  :root:is([data-accent='glacier'], [data-accent='afterglow'], [data-accent='apex'], [data-accent='velvet']) .switch[aria-checked='true']::after { background: var(--on-accent); box-shadow: none; }
+}
+
+/* ---------- Basics ---------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+body {
+  background: var(--frame-fill);
+  color: var(--ink);
+  font: 400 var(--text-m) / 20px var(--font);
+  font-optical-sizing: auto;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.003em;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  overflow: hidden;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+/* Figures line up everywhere except in sentences, where even widths would leave gaps. */
+p {
+  font-variant-numeric: normal;
+  text-wrap: pretty;
+}
+h1 {
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: 28px;
+  letter-spacing: -0.014em;
+}
+h2 {
+  font-size: var(--text-l);
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: -0.008em;
+}
+h3 {
+  font-size: var(--text-m);
+  font-weight: 500;
+  line-height: 20px;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+/* The top bar moves the window; nothing you can click may be part of it. */
+button,
+input,
+select,
+textarea,
+a,
+[role='slider'],
+[role='menu'],
+[role='dialog'],
+[tabindex] {
+  -webkit-app-region: no-drag;
+}
+:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+::selection {
+  background: color-mix(in srgb, var(--accent-ink) 32%, transparent);
+}
+
+/* Read aloud, not drawn */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* macOS hides its scroll bars by itself. Windows shows them all the time, so they get a quiet version. */
+[data-platform='win32'] ::-webkit-scrollbar {
+  width: var(--bar);
+  height: var(--bar);
+}
+[data-platform='win32'] ::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background: var(--track) content-box;
+}
+[data-platform='win32'] ::-webkit-scrollbar-thumb:hover {
+  background-color: var(--track-hover);
+}
+[data-platform='win32'] ::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

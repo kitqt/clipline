@@ -1,0 +1,485 @@
+/* One clip on its own: the player and the editor. Both have the picture on the left and a panel on the right. */
+
+.page:has(.clip-page) {
+  overflow: hidden;
+  scrollbar-gutter: auto;
+  padding: 0;
+}
+.clip-page {
+  --side: 320px;
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  border-top-left-radius: 9px;
+  background: var(--window);
+}
+.clip-page:focus {
+  outline: none;
+}
+.clip-page p {
+  color: var(--ink-soft);
+}
+.clip-page p[data-tone='warn'] {
+  color: var(--warn);
+}
+.clip-page p[data-tone='bad'] {
+  color: var(--bad);
+}
+
+/* ---------- Bar ---------- */
+
+.clip-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--s1);
+  height: 48px;
+  padding: 0 var(--s3);
+  border-bottom: 1px solid var(--line);
+}
+.clip-bar h1 {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-l);
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.clip-bar-line {
+  width: 1px;
+  height: 16px;
+  margin: 0 var(--s2);
+  background: var(--edge);
+}
+.clip-bar-line + h1 {
+  margin-left: var(--s1);
+}
+.clip-bar-space {
+  flex: 1;
+}
+.clip-bar .btn:not([data-tone='quiet']) + .btn {
+  margin-left: var(--s1);
+}
+.clip-page .btn[aria-pressed='true'] > svg {
+  color: var(--accent-ink);
+}
+
+/* ---------- Picture ---------- */
+
+.clip-body {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) var(--side);
+  min-height: 0;
+}
+.clip-viewer {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.clip-screen {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--well);
+}
+.clip-screen > :is(video, img) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.clip-screen > .clip-picture-large {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: none;
+}
+.clip-screen[data-zoomed] {
+  cursor: grab;
+}
+.clip-screen[data-zoomed]:active {
+  cursor: grabbing;
+}
+.clip-message {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--s2);
+  padding: var(--s5);
+  background: color-mix(in srgb, var(--well) 88%, transparent);
+  text-align: center;
+}
+.clip-message p {
+  max-width: 54ch;
+}
+.clip-message .clip-path {
+  color: var(--ink-faint);
+  font-size: var(--text-s);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.clip-message-actions {
+  display: flex;
+  gap: var(--s2);
+  margin-top: var(--s2);
+}
+
+/* ---------- Controls under the picture ---------- */
+
+.clip-controls {
+  flex: none;
+  container: clip-controls / inline-size;
+  padding: var(--s2) var(--s3);
+  border-top: 1px solid var(--line);
+}
+.clip-buttons {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  height: 32px;
+}
+.clip-time {
+  padding: 0 var(--s2);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.clip-time > span {
+  color: var(--ink-faint);
+  font-weight: 400;
+}
+.clip-percent {
+  width: 44px;
+  color: var(--ink-soft);
+  text-align: center;
+}
+.clip-volume {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  margin-right: var(--s2);
+}
+.clip-volume .slider {
+  width: 72px;
+}
+
+.clip-scrub {
+  position: relative;
+  height: 20px;
+  margin: 0 var(--s1);
+  touch-action: none;
+}
+.clip-scrub:focus-visible {
+  border-radius: var(--r-inner);
+}
+.clip-scrub-rail {
+  position: absolute;
+  inset: 8px 0;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--track);
+}
+.clip-scrub-rail > div {
+  height: 100%;
+  background: var(--accent-ink);
+  transform-origin: left;
+}
+.clip-scrub-knob {
+  position: absolute;
+  top: 4px;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border-radius: 50%;
+  background: var(--knob);
+  box-shadow: 0 0 0 1px var(--edge-hover);
+}
+.clip-scrub-mark {
+  position: absolute;
+  top: 4px;
+  width: 2px;
+  height: 12px;
+  margin-left: -1px;
+  background: var(--warn);
+  box-shadow: 0 0 0 1px var(--window);
+}
+.clip-peek {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  width: max-content;
+  padding: 4px;
+  border-radius: var(--r-control);
+  background: var(--popover);
+  box-shadow: var(--float);
+  font-size: var(--text-s);
+  line-height: 18px;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+.clip-peek canvas {
+  max-width: 160px;
+  height: 90px;
+  border-radius: var(--r-inner);
+}
+
+/* Full screen */
+.clip-viewer[data-full] {
+  background: black;
+}
+.clip-viewer[data-full] .clip-screen {
+  background: black;
+}
+.clip-viewer[data-full] .clip-controls {
+  position: absolute;
+  inset: auto 0 0;
+  border: 0;
+  background: color-mix(in srgb, var(--window) 88%, transparent);
+}
+.clip-viewer[data-idle] {
+  cursor: none;
+}
+.clip-viewer[data-idle] .clip-controls {
+  visibility: hidden;
+}
+
+/* ---------- Panel on the right ---------- */
+
+.clip-side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  border-left: 1px solid var(--line);
+  background: var(--surface);
+}
+.clip-part {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s2);
+  padding: var(--s4);
+}
+.clip-part + .clip-part {
+  border-top: 1px solid var(--line);
+}
+.clip-part > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 20px;
+  margin: -4px -8px -4px 0;
+}
+.clip-side-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.clip-side :is(textarea, .select) {
+  width: 100%;
+}
+.clip-headline {
+  gap: 2px;
+}
+.clip-headline .lib-title {
+  font-size: var(--text-l);
+  line-height: 20px;
+}
+.clip-headline .lib-title button {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: inherit;
+  text-align: left;
+  cursor: text;
+}
+.clip-headline .lib-title span {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.clip-headline .lib-title svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--ink-faint);
+}
+.clip-headline .lib-title button:hover svg {
+  color: var(--ink);
+}
+.clip-headline .lib-title .input {
+  display: block;
+  width: calc(100% + 18px);
+  height: 28px;
+  margin: -4px -9px;
+  font-weight: 600;
+}
+
+.clip-moments,
+.clip-collections,
+.clip-pieces,
+.clip-text-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.clip-moments,
+.clip-pieces,
+.clip-text-list {
+  gap: 1px;
+  margin: 0 calc(-1 * var(--s2));
+}
+:is(.clip-moments, .clip-pieces, .clip-text-list) li {
+  display: flex;
+  align-items: center;
+  border-radius: var(--r-control);
+}
+:is(.clip-moments, .clip-pieces, .clip-text-list) li:hover {
+  background: var(--hover);
+}
+:is(.clip-moments, .clip-pieces, .clip-text-list) li:is([data-current], [data-active]) {
+  background: var(--chosen);
+}
+:is(.clip-moments, .clip-pieces, .clip-text-list) li > button:first-child {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  min-width: 0;
+  min-height: 28px;
+  padding: 0 var(--s2);
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  text-align: left;
+}
+:is(.clip-moments, .clip-pieces) li > button > span:last-child {
+  color: var(--ink-soft);
+  font-size: var(--text-s);
+}
+.clip-text-list li > button:first-child {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.clip-pieces li[data-out] > button {
+  color: var(--ink-faint);
+}
+:is(.clip-moments, .clip-pieces, .clip-text-list) li > button:focus-visible {
+  outline-offset: -2px;
+}
+
+.clip-facts-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+.clip-facts-list > div {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: var(--s2);
+}
+.clip-facts-list dt {
+  color: var(--ink-faint);
+}
+.clip-facts-list dd {
+  min-width: 0;
+  margin: 0;
+}
+.clip-file {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  user-select: text;
+}
+.clip-link {
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.clip-link:hover {
+  text-decoration: underline;
+}
+
+.clip-keys h2 {
+  margin-bottom: var(--s2);
+}
+.clip-keys dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px var(--s4);
+  align-items: center;
+  margin: 0;
+}
+.clip-keys dd {
+  justify-content: flex-end;
+  margin: 0;
+}
+
+@media (max-width: 1100px) {
+  .clip-page {
+    --side: 280px;
+  }
+  .clip-page .clip-field {
+    grid-template-columns: 66px minmax(0, 1fr);
+  }
+}
+@media (min-width: 1700px) {
+  .clip-page {
+    --side: 380px;
+  }
+}
+@container clip-controls (max-width: 700px) {
+  .clip-volume .slider {
+    display: none;
+  }
+  .clip-volume {
+    margin-right: 0;
+  }
+}
+@container clip-controls (max-width: 620px) {
+  .clip-buttons > .btn:has(> span) {
+    width: 28px;
+    padding: 0;
+  }
+  .clip-buttons > .btn > span {
+    display: none;
+  }
+  .clip-buttons > .btn:has(> span) > svg {
+    margin: 0;
+  }
+}
+@media (forced-colors: active) {
+  .clip-scrub-rail,
+  .clip-scrub-knob,
+  .clip-scrub-mark,
+  .clip-line-tracks,
+  .clip-line-overview,
+  .clip-colors {
+    forced-color-adjust: none;
+  }
+}

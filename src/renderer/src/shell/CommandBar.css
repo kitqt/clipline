@@ -1,0 +1,179 @@
+.bar {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+  padding-right: calc(var(--s3) + var(--buttons));
+  -webkit-app-region: drag;
+}
+.bar-space {
+  flex: 1;
+}
+.bar .btn {
+  -webkit-app-region: no-drag;
+}
+
+.bar-clipping {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  height: 28px;
+  margin-right: var(--s2);
+  color: var(--ink-soft);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.bar-clipping[data-on='true'] {
+  color: var(--ink);
+}
+.bar-words small {
+  margin-left: 6px;
+  color: var(--ink-soft);
+  font-size: var(--text-s);
+  font-weight: 400;
+}
+.bar-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--track-hover);
+}
+.bar-dot[data-tone='on'] {
+  background: var(--good);
+}
+.bar-problem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: var(--warn-wash);
+  color: var(--warn);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.bar-problem > svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* A main action and its variations, as one button */
+.split {
+  display: flex;
+}
+.split > .btn:first-child {
+  border-radius: var(--r-control) 0 0 var(--r-control);
+}
+.split > .split-more {
+  width: 24px;
+  margin-left: 1px;
+  padding: 0;
+  border-radius: 0 var(--r-control) var(--r-control) 0;
+}
+.split-more > svg {
+  width: 12px;
+  height: 12px;
+  margin: 0;
+}
+.btn[data-tone='primary'] .keycaps {
+  margin-right: -4px;
+}
+.btn[data-tone='primary'] .keycaps kbd {
+  height: 18px;
+  background: rgb(255 255 255 / 0.16);
+  box-shadow: none;
+  color: inherit;
+}
+.btn[data-tone='primary']:disabled .keycaps kbd {
+  background: var(--control-hover);
+}
+.btn .caret {
+  width: 10px;
+  height: 10px;
+  margin-right: -2px;
+  opacity: 0.7;
+}
+
+.bar-record-sign {
+  color: var(--record-ink);
+}
+.bar-stop {
+  background: var(--record);
+  color: var(--on-record);
+}
+.bar-stop:hover:not(:disabled) {
+  background: var(--record-hover);
+}
+.bar-stop > span {
+  min-width: 34px;
+  text-align: left;
+}
+.bar-scene {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bar-uploads {
+  background: transparent;
+}
+.bar-uploads[data-state='on'] {
+  background: var(--accent-wash);
+  box-shadow: none;
+  color: var(--accent-ink);
+}
+.bar-uploads[data-state='on']:hover {
+  background: color-mix(in srgb, var(--accent-ink) 22%, transparent);
+}
+.bar-uploads:is([data-state='off'], [data-state='none']) {
+  color: var(--ink-soft);
+}
+.bar-uploads:is([data-state='paused'], [data-state='broken']) {
+  color: var(--warn);
+}
+.popover p {
+  margin-top: 2px;
+  color: var(--ink-soft);
+  font-size: var(--text-s);
+  line-height: 16px;
+}
+.popover > .btn {
+  margin-top: var(--s3);
+}
+.popover > .btn[data-tone='quiet'] {
+  margin-left: -12px;
+}
+.uploads-line {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s4);
+  margin-top: var(--s3);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+}
+.uploads-line[data-off] > div {
+  opacity: 0.55;
+}
+
+@media (max-width: 1120px) {
+  .bar-words small {
+    display: none;
+  }
+}
+@media (max-width: 1000px) {
+  .bar .btn:not([data-tone='primary']) .keycaps,
+  .bar-scene {
+    display: none;
+  }
+}
+.popover[aria-label='Discord uploads'] {padding:20px;width:352px;border-radius:14px}
+.uploads-destination {display:flex;gap:12px;align-items:center}
+.uploads-destination p {overflow-wrap:anywhere}
+.popover .uploads-line {margin-top:16px;padding-top:16px}
+.popover .uploads-line p {margin-top:4px;line-height:18px;font-size:12.5px}
+.popover .uploads-line h3 {font-weight:570;font-size:14px}
+.popover[aria-label='Discord uploads'] > .btn {margin-top:18px;width:100%;min-height:34px}

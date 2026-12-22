@@ -1,0 +1,75 @@
+/* One picked from a list. It sits in a group, and reaches a little past the text there so that the words line up. */
+.choices {
+  display: grid;
+  gap: 2px;
+  margin: 0 -8px;
+}
+.choice {
+  border-radius: var(--r-control);
+}
+.choice label {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s3);
+  padding: 6px var(--s2);
+}
+.choice:not([data-picked='true']):hover {
+  background: var(--hover);
+}
+.choice input[type='radio'] {
+  margin-top: 2px;
+}
+.choice:has(input[type='radio']:focus-visible) {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: -2px;
+}
+.choice input[type='radio']:focus-visible {
+  outline: none;
+}
+.choice-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.choice-title {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.choice-tag {
+  margin-left: var(--s2);
+  color: var(--ink-faint);
+  font-size: var(--text-s);
+  font-weight: 400;
+}
+.choice-hint {
+  font-variant-numeric: normal;
+  color: var(--ink-soft);
+  font-size: var(--text-s);
+  line-height: 16px;
+  text-wrap: pretty;
+}
+.choice-extra {
+  padding: 2px var(--s2) var(--s2) 36px;
+}
+.choice-columns {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--s3);
+  padding: 0 var(--s2);
+  color: var(--ink-faint);
+  font-size: var(--text-s);
+  line-height: 16px;
+}
+.choice-figure,
+.choice-columns span {
+  flex: none;
+  width: 72px;
+  text-align: right;
+  white-space: nowrap;
+}
+.choice-figure {
+  color: var(--ink-soft);
+}
+.choice[data-picked='true'] .choice-figure {
+  color: var(--ink);
+}

@@ -1,0 +1,471 @@
+/* What only the editor has: the frame and text on the picture, the timeline, the tools and saving. */
+
+.clip-frame {
+  position: absolute;
+  overflow: hidden;
+  background: black;
+}
+.clip-frame > video {
+  position: absolute;
+  max-width: none;
+}
+/* What is outside the frame goes dark, wherever the frame is. */
+.clip-crop {
+  position: absolute;
+  box-shadow: 0 0 0 9999px var(--veil), inset 0 0 0 2px var(--on-veil);
+  cursor: move;
+  touch-action: none;
+}
+.clip-texts {
+  position: absolute;
+  pointer-events: none;
+}
+.clip-texts canvas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+.clip-text {
+  position: absolute;
+  border-radius: var(--r-inner);
+  cursor: move;
+  pointer-events: auto;
+  touch-action: none;
+}
+.clip-text:hover {
+  box-shadow: 0 0 0 1px var(--on-veil);
+}
+.clip-text[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--accent-ink);
+}
+.clip-guide {
+  position: absolute;
+  background: var(--accent-ink);
+}
+.clip-guide[data-axis='x'] {
+  inset: 0 auto 0 50%;
+  width: 1px;
+}
+.clip-guide[data-axis='y'] {
+  inset: 50% 0 auto;
+  height: 1px;
+}
+
+/* ---------- Timeline ---------- */
+
+.clip-line {
+  padding-bottom: var(--s1);
+}
+.clip-line-area {
+  position: relative;
+  touch-action: none;
+}
+.clip-line-ruler {
+  position: relative;
+  height: 20px;
+  overflow: hidden;
+  color: var(--ink-faint);
+  font-size: var(--text-xs);
+  line-height: 14px;
+}
+.clip-line-ruler span {
+  position: absolute;
+  bottom: 0;
+  height: 20px;
+  padding: 2px 0 0 8px;
+  border-left: 1px solid var(--edge);
+}
+.clip-line-tracks {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r-inner);
+  background: var(--well);
+}
+.clip-line-film {
+  display: block;
+  width: 100%;
+  height: 48px;
+}
+.clip-line-wave {
+  display: block;
+  width: 100%;
+  height: 28px;
+}
+.clip-line-wave path {
+  fill: var(--ink-faint);
+}
+.clip-line-piece {
+  position: absolute;
+  inset-block: 0;
+  border-radius: var(--r-inner);
+  box-shadow: inset 0 0 0 1px var(--edge-hover);
+}
+.clip-line-piece[data-active] {
+  box-shadow: inset 0 0 0 2px var(--accent-ink);
+}
+.clip-line-piece[data-out] {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--well) 86%, transparent);
+  box-shadow: none;
+  color: var(--ink-soft);
+  font-size: var(--text-s);
+  white-space: nowrap;
+}
+.clip-line-piece[data-out][data-active] {
+  box-shadow: inset 0 0 0 1px var(--edge-hover);
+}
+.clip-line-handle {
+  position: absolute;
+  inset-block: 0;
+  width: 10px;
+  background: var(--ink-soft);
+  cursor: ew-resize;
+  touch-action: none;
+}
+.clip-line-handle[data-edge='start'] {
+  left: 0;
+  border-radius: var(--r-inner) 0 0 var(--r-inner);
+}
+.clip-line-handle[data-edge='end'] {
+  right: 0;
+  border-radius: 0 var(--r-inner) var(--r-inner) 0;
+}
+.clip-line-piece[data-active] > .clip-line-handle {
+  background: var(--accent-ink);
+}
+.clip-line-handle::after {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 8px) 4px;
+  border-radius: 1px;
+  background: var(--window);
+}
+.clip-line-handle:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.clip-line-time {
+  position: absolute;
+  top: 4px;
+  z-index: 2;
+  padding: 0 6px;
+  border-radius: var(--r-inner);
+  background: var(--popover);
+  box-shadow: 0 0 0 1px var(--edge);
+  color: var(--ink);
+  font-size: var(--text-s);
+  line-height: 18px;
+}
+[data-edge='start'] > .clip-line-time {
+  left: 14px;
+}
+[data-edge='end'] > .clip-line-time {
+  right: 14px;
+}
+.clip-line-mark {
+  position: absolute;
+  top: 12px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 1px;
+  background: var(--warn);
+  transform: rotate(45deg);
+}
+.clip-line-playhead {
+  position: absolute;
+  inset-block: 8px 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+  box-shadow: 0 0 0 1px var(--window);
+  pointer-events: none;
+}
+.clip-line-playhead::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px 2px 5px 5px;
+  background: var(--ink);
+}
+.clip-line-overview {
+  position: relative;
+  height: 14px;
+  margin-top: 2px;
+  touch-action: none;
+}
+.clip-line-overview::before {
+  content: '';
+  position: absolute;
+  inset: 4px 0;
+  border-radius: 3px;
+  background: var(--well);
+}
+.clip-line-overview > span {
+  position: absolute;
+  inset-block: 4px;
+  min-width: 16px;
+  border-radius: 3px;
+  background: var(--track);
+}
+.clip-line-overview:hover > span {
+  background: var(--track-hover);
+}
+
+/* ---------- Tools ---------- */
+
+.clip-tabs {
+  display: flex;
+  flex: none;
+  padding: var(--s1);
+  border-bottom: 1px solid var(--line);
+}
+.clip-tabs button {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px 0 4px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 14px;
+}
+.clip-tabs button:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.clip-tabs button[aria-selected='true'] {
+  background: var(--chosen);
+  color: var(--ink);
+}
+.clip-tabs button[aria-selected='true'] > svg {
+  color: var(--accent-ink);
+}
+.clip-tabs button:focus-visible {
+  outline-offset: -2px;
+}
+.clip-tool {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s3);
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--s4);
+}
+.clip-tool > * {
+  flex: none;
+}
+.clip-tool > :is(ol, ul, div) {
+  align-self: stretch;
+}
+.clip-level {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: var(--s2);
+}
+.clip-level > span {
+  color: var(--ink-soft);
+}
+.clip-level output {
+  text-align: right;
+}
+.clip-presets {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: var(--s1);
+}
+.clip-presets button,
+.clip-shapes button {
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-control);
+  background: var(--control);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-weight: 500;
+}
+:is(.clip-presets, .clip-shapes) button:hover {
+  background: var(--control-hover);
+}
+:is(.clip-presets, .clip-shapes) button[aria-checked='true'] {
+  background: var(--accent-wash);
+  box-shadow: inset 0 0 0 1px var(--accent-ink);
+}
+.clip-shapes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s2);
+}
+.clip-shapes button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  text-align: left;
+}
+.clip-shape-box {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+}
+.clip-shape-box > span {
+  max-width: 100%;
+  max-height: 100%;
+  border: 1.5px solid var(--ink-soft);
+  border-radius: 2px;
+}
+[aria-checked='true'] > .clip-shape-box > span {
+  border-color: var(--accent-ink);
+}
+.clip-shapes small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+  font-weight: 400;
+  line-height: 14px;
+}
+.clip-text-fields {
+  display: grid;
+  gap: var(--s2);
+}
+.clip-colors {
+  display: flex;
+  gap: var(--s2);
+}
+.clip-colors button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--edge-hover);
+}
+.clip-colors button[aria-checked='true'] {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+
+/* ---------- Saving ---------- */
+
+.clip-save {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s2);
+  padding: var(--s4);
+  border-top: 1px solid var(--line);
+}
+.clip-save .segmented {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+}
+.clip-save .segmented button {
+  padding: 0;
+}
+.clip-field {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s2);
+}
+.clip-field > span {
+  color: var(--ink-soft);
+}
+.clip-field .select {
+  width: 100%;
+}
+.clip-save-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--s2);
+  min-height: 28px;
+}
+.clip-save-line strong {
+  font-weight: 600;
+}
+.clip-save-buttons {
+  display: flex;
+  gap: var(--s2);
+}
+.clip-save-buttons .btn {
+  flex: 1 1 auto;
+  padding: 0 var(--s3);
+}
+.clip-save > p {
+  font-size: var(--text-s);
+  line-height: 16px;
+}
+
+/* Small windows: the tools need the height more than a heading does. */
+@media (max-height: 700px) {
+  .clip-save {
+    padding-block: var(--s3);
+  }
+  .clip-save > h2 {
+    display: none;
+  }
+}
+
+.clip-page {--side:clamp(312px,26vw,400px);border-radius:0}
+.clip-bar {height:56px;padding-inline:18px;gap:7px}
+.clip-bar h1{font-size:17px;letter-spacing:-.35px}
+.clip-side {background:var(--frame-fill)}
+.clip-viewer:not(:fullscreen) .clip-controls {padding:12px 20px 17px;background:var(--surface)}
+.clip-buttons {gap:7px}
+.clip-line {margin-top:8px}
+.clip-line-wave {background:var(--accent-wash)}
+.clip-line-wave path {fill:var(--accent-ink)}
+.clip-line-piece[data-out] {background:color-mix(in srgb,var(--well) 77%,transparent)}
+.clip-tabs {padding:12px;gap:4px}
+.clip-tabs button {padding:10px 0;gap:5px;font-size:12px;border-radius:9px}
+.clip-tabs button[aria-selected=true] {color:var(--accent-ink);background:var(--accent-wash)}
+.clip-tool,.clip-part,.clip-save {padding:21px}
+.clip-tool > p {max-width:46ch}
+.clip-tool .clip-pieces li {min-height:38px;border-radius:8px}
+.clip-tool .clip-pieces li[data-active] {background:var(--accent-wash);color:var(--accent-ink)}
+.clip-save {background:var(--surface);gap:12px}
+.clip-save .select,.clip-save .segmented button {min-height:32px}
+.clip-save .segmented button[aria-checked='true'] {color:var(--accent-ink)}
+.clip-save .clip-save-buttons .btn {min-height:38px}
+.clip-part .btn:not([data-icon-only]) {min-height:32px}
+.clip-headline .lib-title {font-size:20px;line-height:26px;letter-spacing:-.45px}
+.clip-headline {gap:7px}
+@media(max-height:790px),(max-width:1100px) {
+ .clip-page {--side:310px}
+ .clip-tool,.clip-part,.clip-save {padding:13px;gap:8px}
+ .clip-tabs {padding:5px}
+ .clip-tabs button {padding:6px 0}
+ .clip-bar {height:46px;padding-inline:10px;gap:4px}
+ .clip-viewer:not(:fullscreen) .clip-controls {padding:8px 12px}
+ .clip-save .select,.clip-save .segmented button {min-height:26px}
+ .clip-buttons {gap:3px}
+}
+.edit-trim {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.edit-trim .btn {height:35px;gap:12px}
+.edit-trim kbd {font:500 11px/17px var(--font);border:1px solid var(--edge);color:var(--ink-soft);min-width:19px;border-radius:4px}
+.clip-tool .clip-pieces li[data-out] {color:var(--ink-faint)}
+@media(max-height:695px) {
+ .clip-side:has(.clip-tool) .clip-tool {min-height:125px}
+ .clip-side:has(.clip-tool) .clip-save {gap:5px}
+}

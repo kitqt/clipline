@@ -1,0 +1,69 @@
+.hotkey {
+  display: grid;
+  justify-items: start;
+  gap: var(--s1);
+}
+.hotkey-line {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.hotkey-keys {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 116px;
+  min-height: 28px;
+  padding: 0 var(--s2);
+  border: 1px solid var(--edge);
+  border-radius: var(--r-control);
+  background: var(--well);
+  color: var(--ink-soft);
+  transition: border-color var(--quick), color var(--quick);
+}
+.hotkey-keys:has(.keycaps) {
+  padding: 0 3px;
+}
+.hotkey-keys[data-empty] {
+  color: var(--ink-faint);
+}
+.hotkey-keys:hover {
+  border-color: var(--edge-hover);
+  color: var(--ink);
+}
+.hotkey-keys:active {
+  background: var(--press);
+}
+.hotkey-keys[data-listening='true'] {
+  border-color: var(--accent-ink);
+  outline: 1px solid var(--accent-ink);
+  outline-offset: 0;
+  color: var(--ink);
+}
+.hotkey-help {
+  max-width: 44ch;
+  color: var(--ink-soft);
+  font-size: var(--text-s);
+  line-height: 16px;
+}
+.hotkey-help:empty {
+  display: none;
+}
+.hotkey-help[data-problem='true'] {
+  color: var(--warn);
+}
+/* At the right-hand end of a setting the help stands before the keys, so nothing moves when it appears. The place of
+   the button that removes a shortcut is always kept, so the keys of all rows line up. */
+.row-control .hotkey {
+  grid-auto-flow: column;
+  align-items: center;
+  gap: var(--s3);
+}
+.row-control .hotkey-line {
+  order: 1;
+  min-width: 146px;
+}
+.row-control .hotkey-help {
+  max-width: 30ch;
+  text-align: right;
+}

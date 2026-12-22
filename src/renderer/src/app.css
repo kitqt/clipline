@@ -1,0 +1,187 @@
+.shell {display:grid;grid-template:var(--top) minmax(0,1fr) var(--foot) / minmax(0,1fr); height:100%}
+.page {position:relative;min-width:0;overflow:auto;scrollbar-gutter:var(--gutter);
+ padding:var(--page-y) calc(var(--page-x) - var(--bar)) var(--s5) var(--page-x);background:var(--window)}
+.brand {display:flex;align-items:center;gap:7px;font-size:21px;letter-spacing:-.85px;font-weight:730;color:var(--ink)}
+.brand-mark {color:var(--accent-ink);flex:none}
+.shell .bar {padding-left:var(--page-x);border-bottom:1px solid var(--line);padding-right:calc(var(--page-x) + var(--buttons));gap:8px}
+[data-platform='darwin'] .shell .bar{padding-left:94px}
+.bar .brand {margin-right:clamp(12px,2vw,42px)}
+.rail {display:flex; height:100%;gap:clamp(0px,.8vw,18px);align-items:stretch}
+.rail button {
+ position:relative;display:flex;align-items:center;justify-content:center;gap:8px;background:transparent;
+ border:0;padding:0 13px;color:var(--ink-soft);font-size:14px;line-height:1;font-weight:540;transition:color var(--quick)
+}
+.rail button:hover {color:var(--ink)}
+.rail button[aria-current] {color:var(--accent-ink)}
+.rail button[aria-current]::after {content:"";position:absolute;inset:auto 8px -1px;height:3px;border-radius:3px 3px 0 0;background:var(--accent-ink)}
+.rail button:focus-visible {outline-offset:-5px;border-radius:10px}
+.shell .bar > .btn,.shell .bar .split .btn {height:36px;font-weight:580;font-size:13px}
+.shell .bar > .btn:not([data-icon-only]) {padding-inline:15px;gap:8px}
+.shell .bar > .btn[data-icon-only] {width:34px}
+.shell .bar .btn > svg:not(.caret) {width:18px;height:18px}
+.shell .bar .split .split-more {width:30px}
+.shell .bar .split .split-more svg {width:13px;height:13px}
+.shell .bar .split .btn:first-child {padding-inline:16px;gap:9px;font-weight:650}
+.shell .bar .split .keycaps {display:none}
+.bar-line,.foot-line {width:1px;height:20px;background:var(--edge);margin:0 8px;flex:none}
+.shell .bar-uploads[data-state] {background:transparent;box-shadow:none;gap:9px}
+.shell .bar-uploads[data-state='on'] {color:var(--ink-soft)}
+.shell .bar-uploads[data-state]:hover {background:var(--hover)}
+.shell .bar-uploads[data-state='on'] > svg:first-child,.discord-color {color:#9ea8ff}
+[data-theme='light'] :is(.shell .bar-uploads[data-state='on'] > svg:first-child,.discord-color) {color:#525dc7}
+.shell .bar .bar-uploads > svg:first-child {width:21px;height:21px}
+.shell .bar-uploads[data-state='on'] span::after {content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--good);vertical-align:2px;margin-left:9px}
+.shell .foot {border-top:1px solid var(--line);padding:0 var(--page-x);font-size:12px;gap:6px}
+.shell .foot .bar-clipping {font-size:12px;margin-right:0}
+.foot .bar-clipping .bar-dot {margin-right:2px}
+.foot .bar-clipping .switch {order:-1;background:var(--track);padding:0;border-radius:20px;scale:.86; margin-left:-2px}
+.foot .bar-clipping .switch[aria-checked='true'] {background:var(--accent)}
+.foot .bar-dot {display:none}
+.foot .btn {font-size:12px;font-weight:450;min-height:26px}
+.foot .foot-line {height:13px}
+.foot .bar-words small {margin-left:10px}
+.foot .bar-problem {color:var(--warn)}
+:root[data-accent='green']:not([data-theme='light']) .switch[aria-checked='true']::after {background:var(--on-accent);box-shadow:none}
+body button:not(:disabled),body select:not(:disabled),body input[type=range]:not(:disabled),[role=gridcell] {cursor:pointer}
+h1 {letter-spacing:-.75px;line-height:1.22;font-weight:645}
+h2 {letter-spacing:-.35px}
+.btn:not([data-tone]):not([data-icon-only]) {box-shadow:inset 0 0 0 1px var(--edge)}
+.btn[data-tone='primary']:not(:disabled) {font-weight:630}
+body .btn[data-size='l'] {min-height:36px}
+body .meter {border-radius:1px;background:linear-gradient(90deg,#55d5aa 0 64%,#dfc369 75% 85%,#f57671 92%);mask-image:repeating-linear-gradient(to right,black 0 4px,transparent 4px 6px)}
+body .meter-cover {background:color-mix(in srgb, var(--surface) 48%, var(--track))}
+body .clip-title {font-size:14px;line-height:20px;font-weight:560;letter-spacing:-.16px}
+body .clip-duration{font-size:11.5px;bottom:8px;right:8px;line-height:21px;padding-inline:6px;border-radius:5px;font-weight:580}
+body .clip-picture img {transition:transform 210ms ease}
+:is(.home-tile-open,.lib-tile):hover .clip-picture img {transform:scale(1.035)}
+@media(max-width:1330px){
+ .rail{gap:0}.rail button{padding-inline:10px}
+ .shell .bar {gap:5px}
+ .bar .brand{margin-right:14px}
+ .shell .bar .bar-uploads {padding-inline:6px}
+ .bar[data-recording] .bar-uploads span{display:none}
+}
+@media(max-width:1220px){
+ .rail button{padding-inline:9px;font-size:13px;gap:6px}
+ .bar-line{margin:0 3px}
+ .bar .brand {margin-right:8px}
+ .bar .btn:not([data-tone='primary']) .keycaps {display:none}
+ .shell .bar .btn:not([data-icon-only]) {padding-inline:10px}
+ .shell .bar .split .btn:first-child{padding-inline:11px}
+}
+@media(max-width:1140px) {
+ .bar .brand span{display:none}
+ .bar[data-recording] .rail button:not([aria-current]) span {display:none}
+ .shell .foot{gap:1px}
+}
+@media(max-width:1040px){
+ .rail button{padding-inline:10px}
+ .rail button:not([aria-current]) span{display:none}
+ .bar .bar-uploads span {font-size:12px}
+ .shell .bar .btn:not([data-icon-only]){padding-inline:8px}
+}
+@media(max-width:980px){
+ .shell .bar[data-recording] .bar-uploads span{display:none}
+}
+/* Windows contrast themes replace every colour and drop shadows and fills. Whatever was only a fill gets a line or the
+   theme's own selection colour; what is drawn on a picture keeps its colours. */
+@media (forced-colors: active) {
+  .btn,
+  .segmented,
+  .hotkey-keys,
+  .keycaps kbd,
+  .group,
+  .note,
+  .dialog,
+  .toast,
+  .menu,
+  .popover,
+  .tip {
+    border: 1px solid;
+  }
+  .switch,
+  .bar-dot,
+  .meter,
+  .progress,
+  .slider,
+  .segmented button[aria-checked='true'],
+  :is(.rail button, .set-index nav button)[aria-current],
+  .setup-progress li[data-state='current'],
+  .clip-progress,
+  .scenes-stage {
+    forced-color-adjust: none;
+  }
+  .switch {
+    background: Canvas;
+    box-shadow: 0 0 0 1px CanvasText;
+  }
+  .switch::after,
+  .bar-dot[data-tone='on'] {
+    background: CanvasText;
+  }
+  .switch[aria-checked='true'],
+  .segmented button[aria-checked='true']::before,
+  :is(.rail button, .set-index nav button)[aria-current],
+  .setup-progress li[data-state='current'] {
+    background: Highlight;
+    color: HighlightText;
+  }
+  .switch[aria-checked='true']::after {
+    background: HighlightText;
+  }
+  .segmented button[aria-checked='true'] {
+    background: none;
+    color: HighlightText;
+  }
+  input[type='radio'] {
+    appearance: auto;
+  }
+}
+.lib-toolbar .search input,.set-index .search input{height:34px}
+[data-platform=win32] main.page {overflow-x:hidden}
+@media (max-width:1140px){
+  .bar .rail button span {font-size:13px}
+}
+@media (max-width:1225px){
+  [data-platform=win32] .bar .brand span {display:none}
+  [data-platform=win32] .rail button:not([aria-current]) span {display:none}
+}
+@media (max-width:1030px){
+  [data-platform=win32] .bar .bar-uploads span {display:none}
+}
+@media (max-width:1150px){
+  .shell .foot{font-size:11px}
+  .foot .bar-scene {max-width:66px}
+}
+@media (min-width:1121px) {
+ .home-panel .home-fact,.home-fact .btn,.home-in h3,.home-fact h3 {font-size:14px}
+}
+
+/* Leave Windows caption controls clear when Start recording expands to Stop and Mark. */
+@media(max-width:1550px) {
+ [data-platform=win32] .bar[data-recording] .keycaps {display:none}
+ [data-platform=win32] .bar[data-recording] .bar-uploads span {display:none}
+ [data-platform=win32] .bar[data-recording] .bar-uploads[data-state=on]::after, .bar-uploads[data-state=paused]::after {content:'';width:6px;height:6px;border-radius:50%;background:var(--good)}
+ .bar-uploads[data-state=paused]::after{background:var(--warn)}
+}
+@media(max-width:1400px) {
+ [data-platform=win32] .bar .brand span {display:none}
+ [data-platform=win32] .rail {gap:0}
+ [data-platform=win32] .bar {gap:5px}
+ [data-platform=win32] .rail button {padding-inline:9px}
+}
+@media(max-width:1280px){
+ [data-platform=win32] .rail button:not([aria-current]) span {display:none}
+}
+@media(max-width:1490px) {
+ .bar[data-recording] .keycaps {display:none}
+ .bar[data-recording] .bar-uploads span{display:none}
+ .bar[data-recording] .bar-uploads[data-state=on]::after {content:'';width:6px;height:6px;border-radius:50%;background:var(--good)}
+}
+.rail button[aria-label] {min-width:38px}
+body .bar .bar-uploads[data-state=paused]::after{display:none}
+:root[data-theme=light] :is(.lib-facts,.home-tile) .lib-sign[data-tone=good] svg {color:#4856bb}
+/* On its own pale wash the light accent is just too faint for small text. */
+:root[data-theme='light'] :is(.lib-place, .lib-place small, .set-index nav button):is([aria-current], [aria-current] *) {
+  color: color-mix(in srgb, var(--accent-ink) 82%, black);
+}

@@ -1,0 +1,24 @@
+/* The colours are always there; a cover draws back from the left as it gets louder. */
+.meter {
+  position: relative;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #3f9d63 0 66%, #d0a13c 68% 84%, #d5524f 86%);
+}
+.meter-cover {
+  position: absolute;
+  inset: 0;
+  background: var(--track);
+  transform-origin: right;
+  transition: transform 100ms linear;
+}
+.meter-hold {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  margin-left: -2px;
+  background: var(--knob);
+}

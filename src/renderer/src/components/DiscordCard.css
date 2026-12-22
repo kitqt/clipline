@@ -1,0 +1,104 @@
+/* Just the contents: it always sits in a group. */
+.discord {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
+  padding: var(--s4) 0;
+}
+.discord-heading {
+  display: flex;
+  gap: var(--s3);
+}
+.discord-heading > svg {
+  flex: none;
+  color: var(--ink-soft);
+}
+.discord-heading h3 {
+  overflow-wrap: anywhere;
+}
+.discord-heading p {
+  max-width: 64ch;
+  margin-top: 2px;
+  color: var(--ink-soft);
+}
+.discord-heading > .discord-good {
+  color: var(--good);
+}
+.discord-heading > .discord-bad {
+  color: var(--bad);
+}
+.discord-heading > .discord-spin {
+  color: var(--accent-ink);
+}
+.discord-spin {
+  animation: discord-spin 1.1s linear infinite;
+}
+@keyframes discord-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+/* Lined up with the words of the heading, past its icon */
+.discord > :not(.discord-heading) {
+  margin-left: 32px;
+}
+.discord-main {
+  color: var(--accent-ink);
+  font-size: var(--text-s);
+  font-weight: 500;
+}
+.discord-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+/* Two ways to get the bot into a server, side by side where there is room */
+.discord-ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--s4);
+}
+.discord-ways section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s2);
+  padding: var(--s4);
+  border-radius: var(--r-control);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.discord-ways h4 {
+  margin: 0;
+  font-size: var(--text-m);
+  font-weight: 500;
+}
+.discord-ways :is(ol, p) {
+  flex: 1;
+  margin: 0;
+  color: var(--ink-soft);
+}
+.discord-ways ol {
+  display: grid;
+  align-content: start;
+  gap: var(--s1);
+  padding-left: 18px;
+}
+.discord-ways .btn {
+  margin-top: var(--s2);
+}
+.discord-ways code {
+  padding: 1px 5px;
+  border-radius: var(--r-inner);
+  background: var(--chosen);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  user-select: text;
+}
+@media (forced-colors: active) {
+  .discord-ways section {
+    border: 1px solid;
+  }
+}

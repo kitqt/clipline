@@ -1,0 +1,65 @@
+.ruler-rail {
+  position: relative;
+  height: 32px;
+  overflow: hidden;
+  border-radius: var(--r-inner);
+  background: var(--well);
+}
+.ruler-marks {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+}
+.ruler-marks path {
+  stroke: var(--edge-hover);
+}
+.ruler-held {
+  position: absolute;
+  inset: 0 0 0 auto;
+  overflow: hidden;
+  border-left: 2px solid var(--accent-ink);
+  background: var(--accent-wash);
+}
+.ruler-held .ruler-marks path {
+  stroke: var(--accent-ink);
+}
+.ruler-text {
+  position: absolute;
+  top: 5px;
+  font-size: var(--text-s);
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.ruler-text[data-idle] {
+  color: var(--ink-soft);
+}
+.ruler-flash {
+  position: absolute;
+  inset: 0;
+  background: var(--accent-ink);
+  opacity: 0;
+  animation: ruler-flash 180ms ease-out;
+}
+@keyframes ruler-flash {
+  from {
+    opacity: 0.55;
+  }
+}
+.ruler-scale {
+  position: relative;
+  height: 16px;
+  margin-top: var(--s1);
+  color: var(--ink-faint);
+  font-size: var(--text-xs);
+  line-height: 16px;
+}
+.ruler-scale span {
+  position: absolute;
+}
+.ruler-scale [data-mid] {
+  transform: translateX(-50%);
+}
+.ruler-scale [data-end] {
+  right: 0;
+}

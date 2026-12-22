@@ -1,0 +1,58 @@
+.servers {
+  border-radius: var(--r-control);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.server {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--s2);
+  min-height: 52px;
+  padding: var(--s2) var(--s2) var(--s2) var(--s3);
+}
+.server + .server {
+  border-top: 1px solid var(--line);
+}
+.server-name {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--s3);
+  min-width: 0;
+}
+.server-name input:disabled {
+  opacity: 0.5;
+}
+.server-name > svg {
+  flex: none;
+  color: var(--ink-soft);
+}
+.server-name > span {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.server-name strong {
+  font-weight: 500;
+}
+.server-name span > span {
+  color: var(--ink-soft);
+  font-size: var(--text-s);
+  line-height: 16px;
+}
+/* On its own line, under the name */
+.servers .server > p {
+  flex-basis: 100%;
+  margin-left: 28px;
+  color: var(--warn);
+  font-size: var(--text-s);
+  line-height: 16px;
+}
+.dialog .servers {
+  margin-top: var(--s4);
+}
+@media (forced-colors: active) {
+  .servers {
+    border: 1px solid;
+  }
+}

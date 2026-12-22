@@ -1,0 +1,12 @@
+node_modules/
+out/
+dist/
+vendor/
+test-results/
+*.log
+.DS_Store
+.shots/
+src/renderer/public/mock.mp4
+bot/node_modules
+bot/.wrangler
+bot/.dev.vars*

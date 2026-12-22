@@ -1,0 +1,21 @@
+.pick-list {
+  display: grid;
+  max-height: 240px;
+  margin: var(--s3) 0 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+.pick-list .check {
+  width: 100%;
+  padding: 2px 0;
+}
+.pick-new {
+  display: flex;
+  gap: var(--s2);
+  margin-top: var(--s3);
+}
+.pick-new .input {
+  flex: 1;
+  min-width: 0;
+}
