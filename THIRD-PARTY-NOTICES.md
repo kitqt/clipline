@@ -11,7 +11,7 @@ Clipline itself is licensed under the GNU General Public License, version 3 or l
 | node-window-rendering, by Streamlabs (Mac only) | 1.0.22 | GPL-2.0-or-later in its source files and LICENSE; its `package.json` says MIT | [streamlabs/node-window-rendering, tag 1.0.22](https://github.com/streamlabs/node-window-rendering/tree/1.0.22) (commit `5547c54edc975712dd510030baa1c65bf3b1f385`) |
 | Libraries used by OBS Studio, among them FFmpeg, x264 and Mbed TLS | 2025-08-23sl4 | Various, see their source | [streamlabs/obs-deps, release 2025-08-23sl4](https://github.com/streamlabs/obs-deps/releases/tag/2025-08-23sl4) |
 | FFmpeg, for editing clips and making preview pictures | 7.1.5, the copy that comes with the engine | GPL-3.0-or-later | [ffmpeg.org](https://ffmpeg.org/download.html). Built as part of the OBS libraries in the row above |
-| Electron, with Chromium and Node.js | 43.8.3 | MIT; Chromium and its parts under many licences, listed in `LICENSES.chromium.html` in the installed app | [electron/electron, tag v43.8.3](https://github.com/electron/electron/tree/v43.8.3) |
+| Electron, with Chromium and Node.js | 43.10.1 | MIT; Chromium and its parts under many licences, listed in `LICENSES.chromium.html` in the installed app | [electron/electron, tag v43.10.1](https://github.com/electron/electron/tree/v43.10.1) |
 | React and React DOM (with Scheduler) | 19.3.1 | MIT, text below | [facebook/react](https://github.com/facebook/react) |
 | Phosphor Icons | 2.1.10 | MIT, text below | [phosphor-icons/react](https://github.com/phosphor-icons/react) |
 | Inter (font) | 5.3.2 | SIL Open Font License 1.1, text below | [rsms/inter](https://github.com/rsms/inter) |

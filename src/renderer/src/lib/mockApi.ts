@@ -273,7 +273,7 @@ export function createMockBridge(): Bridge {
   setInterval(() => emit('audio:levels', { system: 0.5 + Math.random() * 0.3, mic: Math.random() * 0.65 }), 100)
 
   const handlers: { [C in InvokeChannel]: (...args: Parameters<InvokeMap[C]>) => ReturnType<InvokeMap[C]> | Promise<ReturnType<InvokeMap[C]>> } = {
-    'app:info': () => ({ name: 'Clipline', version: '0.5.0', platform, discordConfigured: query.get('configured') !== '0', memoryBytes: Number(query.get('memory') ?? 16) * 1024 ** 3 }),
+    'app:info': () => ({ name: 'Clipline', version: '0.5.1', platform, discordConfigured: query.get('configured') !== '0', memoryBytes: Number(query.get('memory') ?? 16) * 1024 ** 3 }),
     'app:firstPlace': () => null,
     'app:openLogs': () => undefined,
     'app:saveReport': async () => (await wait(400), `${FOLDER}/Clipline report.txt`),
