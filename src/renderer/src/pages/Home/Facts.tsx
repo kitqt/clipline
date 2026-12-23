@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
-import { ArrowUpRight, CaretDown, CaretRight, Clock, DiscordLogo, GearSix, HardDrives, Keyboard, Monitor, VideoCamera } from '@phosphor-icons/react'
+import { ArrowUpRight, CaretDown, CaretRight, Clock, DiscordLogo, GearSix, HardDrives, Keyboard, VideoCamera } from '@phosphor-icons/react'
 import { mainServer, placeName } from '@shared/discord'
-import type { QualityMode, Scene } from '@shared/types'
+import type { QualityMode, SceneCollection } from '@shared/types'
 import { useMenu, type MenuEntry } from '@/components/Menu'
 import { Button, IconButton, KeyCaps, Switch } from '@/components/ui'
 import { call } from '@/lib/api'
@@ -10,17 +10,17 @@ import { useQuality, useStorage } from '@/lib/live'
 import { noAutomatic, signedInWords } from '@/lib/servers'
 import { useApp } from '@/lib/store'
 import { lengthChoices, lengthHint, postingOf, sizeWords, storageWords } from './home'
+import { Source } from './Source'
 
-export function Facts({ scene }: { scene?: Scene }) {
+export function Facts({ scenes }: { scenes: SceneCollection | null }) {
   const { settings, go } = useApp()
-  const source = scene?.layers.filter(l => l.visible).map(l => l.name).reverse().join(', ')
   return (
     <section className="home-panel capture-settings" aria-label="Capture settings">
       <header className="home-panel-head">
         <h2>Capture settings</h2>
         <IconButton label="Open clip settings" icon={<GearSix />} onClick={() => go('settings', 'clips')} />
       </header>
-      <Fact name="Source" icon={<Monitor />} value={source || 'Choose source'} onOpen={() => go('scenes')} />
+      <Source scenes={scenes} />
       <Length />
       <Quality />
       <div className="home-fact">
@@ -35,21 +35,15 @@ export function Facts({ scene }: { scene?: Scene }) {
   )
 }
 
-/** `tone` colours the hint, `alarm` the value itself. */
-function Fact({ name, icon, hint, tone, value, alarm, ...way }: { name: string; hint?: ReactNode; tone?: 'warn'; value: string; alarm?: boolean } & { icon: ReactNode } & ({ menu: () => MenuEntry[] } | { onOpen: () => void })) {
+function Fact({ name, icon, hint, value, menu }: { name: string; icon: ReactNode; hint?: ReactNode; value: string; menu: () => MenuEntry[] }) {
   return (
     <div className="home-fact">
       {icon}
       <div>
         <h3>{name}</h3>
-        {hint && <p data-tone={tone}>{hint}</p>}
+        {hint && <p>{hint}</p>}
       </div>
-      {'menu' in way ? <Pick name={name} value={value} items={way.menu} /> : (
-        <button type="button" className="btn home-value" data-tone="quiet" data-warn={alarm || undefined} aria-label={`${name}: ${value}. Open`} data-tip={value} onClick={way.onOpen}>
-          <span>{value}</span>
-          <CaretRight weight="bold" />
-        </button>
-      )}
+      <Pick name={name} value={value} items={menu} />
     </div>
   )
 }
@@ -94,7 +88,7 @@ function Quality() {
   const modes: QualityMode[] = settings.advanced || settings.qualityMode === 'custom' ? ['fit', 'high', 'custom'] : ['fit', 'high']
   return (
     <Fact
-      name="Quality" icon={<VideoCamera />} hint={!fits && discord ? text : undefined} tone={!fits && discord ? 'warn' : undefined} value={`${clip.height}p · ${clip.fps} fps`}
+      name="Quality" icon={<VideoCamera />} hint={!fits && discord ? text : undefined} value={`${clip.height}p · ${clip.fps} fps`}
       menu={() => [
         ...modes.map((qualityMode) => ({
           label: MODES[qualityMode], hint: sizeWords(settings, qualityMode).size, checked: qualityMode === settings.qualityMode,

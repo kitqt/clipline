@@ -67,7 +67,9 @@ function Editor({ editor, state }: { editor: SceneEditor; state: EditorState }) 
   useEffect(() => setCropping(false), [selectedId, canCrop, scene.id])
 
   const noScreen = !engine.isFake && permissions !== null && wouldBeBlack(scene, permissions.screen)
-  const canShowPicture = engine.state === 'ready' && !engine.isFake && !pictureFailed && !noScreen
+  // Then clips show something else, and so would the live picture.
+  const { quick } = collection
+  const canShowPicture = engine.state === 'ready' && !engine.isFake && !pictureFailed && !noScreen && !quick
   useEffect(() => setPictureFailed(false), [engine.state])
 
   /* ---------- Layers ---------- */
@@ -231,7 +233,12 @@ function Editor({ editor, state }: { editor: SceneEditor; state: EditorState }) 
   return (
     <div className="scenes">
       <PageHead title="Scenes">
-        {canShowPicture ? (
+        {quick ? (
+          <>
+            <p className="scenes-live">Clips show <strong>{quick.name}</strong> right now, not a scene.</p>
+            <Button onClick={() => choose(scene.id)}>Use this scene</Button>
+          </>
+        ) : canShowPicture ? (
           <>
             <p className="scenes-live">Active scene · <strong>{scene.name}</strong></p>
             <Segmented label="What the stage shows" value={view} onChange={setView} options={[{ value: 'live', label: 'Live preview' }, { value: 'arrange', label: 'Arrange' }]} />
@@ -278,7 +285,7 @@ function Editor({ editor, state }: { editor: SceneEditor; state: EditorState }) 
         <RowList
           label="Scenes" chosenId={scene.id} renamingId={renaming} chooseWithArrows={false} moreButton
           rows={collection.scenes.map((item) => {
-            const live = item.id === scene.id
+            const live = item.id === scene.id && !quick
             return {
               id: item.id, name: item.name, icon: <Stack weight={live ? 'fill' : 'regular'} />, tip: live ? 'This scene is in your clips' : 'Click to use it in your clips',
               label: `${item.name}, ${item.layers.length === 1 ? '1 layer' : `${item.layers.length} layers`}`,
@@ -352,7 +359,7 @@ function Editor({ editor, state }: { editor: SceneEditor; state: EditorState }) 
           onChange={(hotkey) => editor.change((all) => updateScene(all, shortcut.sceneId, { hotkey }))}
         />
       )}
-      {deleting && <DeleteScene scene={deleting} next={activeScene(removeScene(collection, deleting.id))} isLive={deleting.id === scene.id} onDelete={() => deleteScene(deleting.id)} onClose={() => setDeleting(null)} />}
+      {deleting && <DeleteScene scene={deleting} next={activeScene(removeScene(collection, deleting.id))} isLive={deleting.id === scene.id && !quick} onDelete={() => deleteScene(deleting.id)} onClose={() => setDeleting(null)} />}
     </div>
   )
 }

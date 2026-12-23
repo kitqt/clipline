@@ -4,14 +4,18 @@ import { GearSix, Microphone, MicrophoneSlash, SpeakerHigh, SpeakerSlash, Warnin
 import type { CaptureOptions, PermissionKind, Scene } from '@shared/types'
 import { Meter } from '@/components/Meter'
 import { Button, IconButton, Slider } from '@/components/ui'
+import { call } from '@/lib/api'
 import { useAudio, useCaptureOptions } from '@/lib/live'
 import { useApp } from '@/lib/store'
 import { allowed, usePermissions } from '@/lib/usePermissions'
 import { layerProblem, type LayerProblem } from './home'
 import type { Picture } from './LiveView'
+import { WHOLE_SCREEN } from './Source'
 
 interface Props {
   scene: Scene | undefined
+  /** The scene is only a screen or window picked on this page */
+  quick: boolean
   picture: Picture
 }
 
@@ -26,8 +30,8 @@ function Checked(props: Props) {
   return <Panel {...props} options={options} />
 }
 
-function Panel({ scene, picture, options }: Props & { options: CaptureOptions | null }) {
-  const { go, info } = useApp()
+function Panel({ scene, quick, picture, options }: Props & { options: CaptureOptions | null }) {
+  const { go, info, attempt } = useApp()
   const { state: permissions, request, openSettings } = usePermissions()
   const [audio, change] = useAudio()
   // From the back to the front, the way people describe a picture.
@@ -44,7 +48,9 @@ function Panel({ scene, picture, options }: Props & { options: CaptureOptions | 
         <h2 id="home-in">Audio mixer</h2>
         <IconButton label="Open sound settings" icon={<GearSix />} onClick={() => go('settings', 'sound')} />
       </header>
-      {problem && picture.view !== 'no_screen' && <Fix problem={problem} allow={allow} edit={() => go('scenes')} />}
+      {problem && picture.view !== 'no_screen' && (
+        <Fix problem={problem} allow={allow} way={quick ? 'Use whole screen' : 'Fix it'} fix={() => (quick ? void attempt(() => call('scenes:showSource', WHOLE_SCREEN)) : go('scenes'))} />
+      )}
       <Sound name="System audio" volume={audio?.system.volume} onVolume={volume => change('system', { volume })} label="computer sound" icons={[SpeakerHigh, SpeakerSlash]} muted={!!audio?.system.muted} onMute={(muted) => change('system', { muted })}>
         {options?.systemAudio === false ? <p>Needs macOS 13 or newer</p> : audio?.system.muted ? <p>Not in your clips</p> : <Meter channel="system" />}
       </Sound>
@@ -87,12 +93,12 @@ function Sound({ volume, onVolume, name, label, icons: [OnSign, OffSign], muted,
   )
 }
 
-function Fix({ problem: { text, allow: kind }, allow, edit }: { problem: LayerProblem; allow: (kind: PermissionKind) => Promise<void>; edit: () => void }) {
+function Fix({ problem: { text, allow: kind }, allow, way, fix }: { problem: LayerProblem; allow: (kind: PermissionKind) => Promise<void>; way: string; fix: () => void }) {
   return (
     <div className="home-in-problem" role="status">
       <Warning weight="fill" />
       <p>{text}</p>
-      <Button onClick={() => (kind ? void allow(kind) : edit())}>{kind ? 'Allow' : 'Fix it'}</Button>
+      <Button onClick={() => (kind ? void allow(kind) : fix())}>{kind ? 'Allow' : way}</Button>
     </div>
   )
 }

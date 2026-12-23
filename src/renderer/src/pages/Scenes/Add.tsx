@@ -43,7 +43,7 @@ export function NewScene({ options, refresh, onAdd }: { options: CaptureOptions 
           { key: 'screen', icon: <Monitor size={20} />, title: 'Whole screen', about: 'Everything on your main display.', onChoose: () => onAdd({ kind: 'screen' }) },
           {
             key: 'game', icon: <GameController size={20} />, title: 'Game and webcam', onChoose: () => onAdd({ kind: 'game' }),
-            about: `${options?.gameCapture ? 'The game you play' : 'Your screen'}, with you in the corner.${camera}`,
+            about: `Your screen, with you in the corner.${camera}`,
           },
           { key: 'window', icon: <AppWindow size={20} />, title: 'Window only', about: blocked ?? 'One app, and nothing else on your screen.', disabled: blocked !== null, onChoose: () => setChoosingWindow(true) },
           { key: 'break', icon: <Coffee size={20} />, title: 'Be right back', about: 'A plain picture with a message, for breaks.', onChoose: () => onAdd({ kind: 'break' }) },
@@ -57,7 +57,7 @@ export function NewScene({ options, refresh, onAdd }: { options: CaptureOptions 
 const KINDS: { kind: LayerKind; about: string }[] = [
   { kind: 'display', about: 'Everything on one of your displays.' },
   { kind: 'window', about: 'One app, and nothing else on your screen.' },
-  { kind: 'game', about: 'Whichever game is running full screen.' },
+  { kind: 'game', about: 'Read from inside a full-screen game. Some anti-cheat blocks this; a display or window never touches the game.' },
   { kind: 'webcam', about: 'You, through a camera.' },
   { kind: 'image', about: 'A logo, frame or picture from a file.' },
   { kind: 'text', about: 'Words in any size and colour.' },

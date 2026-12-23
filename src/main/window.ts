@@ -58,14 +58,19 @@ export function createWindow(options: { show: boolean; look: Look; icon?: string
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
-      // The window plays the "clip saved" sound while hidden or behind a game.
+      // The window plays the "clip saved" sound while hidden or behind a game. Nothing else goes on there: Chromium
+      // stops drawing a window that is covered, minimised or closed, so that the graphics card is left to the game.
       autoplayPolicy: 'no-user-gesture-required',
-      backgroundThrottling: false,
     },
   })
   // Otherwise Alt drops Electron's own menu over the page. Copy, paste and undo in text fields do not depend on it.
   if (windows) window.removeMenu()
-  if (options.show) window.once('ready-to-show', () => window.show())
+  if (options.show) {
+    window.once('ready-to-show', () => {
+      window.show()
+      window.focus()
+    })
+  }
 
   // The interface never navigates. Web links open in the person's browser.
   window.webContents.setWindowOpenHandler(({ url }) => {

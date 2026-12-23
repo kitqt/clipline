@@ -189,8 +189,18 @@ describe('encoders', () => {
   })
   it('works harder or faster on request', () => {
     expect(settings('obs_x264', {}, 'speed')).toMatchObject({ preset: 'superfast' })
-    expect(settings('obs_nvenc_h264_tex', {}, 'quality')).toMatchObject({ preset: 'p7' })
+    expect(settings('obs_nvenc_h264_tex', {}, 'speed')).toMatchObject({ preset: 'p1', bf: 0 })
+    expect(settings('obs_nvenc_h264_tex', {}, 'quality')).toMatchObject({ preset: 'p5', multipass: 'qres' })
     expect(settings('obs_qsv11_v2', {}, 'speed')).toMatchObject({ target_usage: 'TU7' })
+  })
+  it('leaves the graphics card to the game unless told otherwise', () => {
+    // The engine turns all of these on by itself when they are not mentioned.
+    expect(settings('obs_nvenc_h264_tex', {})).toMatchObject({ preset: 'p3', multipass: 'disabled', lookahead: false, adaptive_quantization: false })
+    // The names that the encoder for recordings of another size reads
+    expect(settings('obs_nvenc_h264_tex', {})).toMatchObject({ preset2: 'p3', psycho_aq: false })
+    expect(settings('obs_nvenc_h264_tex', {}, 'quality')).toMatchObject({ lookahead: false, adaptive_quantization: true, psycho_aq: true })
+    expect(settings('h264_texture_amf', {})).toMatchObject({ preset: 'balanced' })
+    expect(settings('obs_qsv11_v2', {})).toMatchObject({ target_usage: 'TU6' })
   })
 })
 

@@ -8,9 +8,22 @@ Clipline is an Electron app. `src/main` runs the engine, files and Discord. `src
 - **Events:** use `Emitter` from `src/main/emitter.ts`.
 - **Frame:** `src/renderer/src/shell` holds the bar at the top (pages, uploads, microphone, screenshot, record, save), the line at the bottom (clipping, scene, quality, disk) and the messages. They are on every page, so pages do not repeat them.
 - **Look:** colours, sizes and themes come only from `styles/tokens.css`. Dark, black and light themes, five palettes and five classic colours all have to work. A palette that tints the dark theme also needs its frame colour in `src/main/window.ts`, so never write a raw colour.
-- **Icons:** the symbol is in `scripts/mark.cjs`. `make-app-icon.cjs` and `make-bot-pictures.cjs` draw the pictures from it.
+- **Icons:** the symbol is in `scripts/mark.cjs`. `make-app-icon.cjs` (the app and the tray) and `make-bot-pictures.cjs` draw the pictures from it.
+- **What clips show:** one of the scenes, or a screen or window picked on the Capture page, which is kept beside the scenes as `quick`. Ask `shownScene()` in `src/shared/scenes.ts`; do not look up `activeSceneId` yourself.
+- **The window:** `src/main/mainWindow.ts` lets it go a minute after it was closed. So there may be none: send news through it, and never keep a `BrowserWindow`. A page that holds something unsaved carries `data-keep`.
 - **Shared parts:** `components/ui.tsx` (controls), `components/Menu.tsx` (menus, popovers), `data-tip="..."` on any element (tooltip), `components/useClipActions.tsx` (everything that can be done to clips), `components/useCapture.ts`, `components/ServerList.tsx` and `lib/servers.ts` (Discord servers, and the words about them), `lib/live.ts` (numbers, sound, storage, devices), `lib/preview.ts` (the engine's live picture; it is drawn above the page and steps aside for menus and dialogs).
 - **Interface:** pages read app-wide state with `useApp()` from `lib/store.tsx`, call the main process with `call()` from `lib/api.ts`, and use the controls in `components/ui.tsx` and the variables in `styles/tokens.css`.
+
+## Staying light
+
+People play games next to this app, so what it takes from the graphics card matters more than anything it draws.
+
+- The recorder rests while nothing is clipped, recorded or previewed (`REST_AFTER_MS` in `engine/obs/session.ts`). Anything that needs a picture goes through `withPicture()`, which wakes it.
+- Streamlabs' engine draws its first video output twice, so the first one is a tiny spare (`SPARE`) and the real one is the second.
+- The encoder presets in `engine/obs/encoders.ts` leave out what NVIDIA cards do outside of their video chip (look-ahead, adaptive quantization, two passes) unless the person chooses **Best**.
+- The live picture is only drawn while somebody looks: not while the page is covered, a menu lies over it, or another app has been in front for five seconds (`lib/away.ts`).
+- No endless animations, and no transitions on things that change by themselves, such as the meters and the replay buffer. They would keep the graphics card awake for hours.
+- Measure on real hardware before and after. Percentages mislead, because an idle card lowers its clock; use its power, or Task Manager's Performance page.
 
 ## Rules
 

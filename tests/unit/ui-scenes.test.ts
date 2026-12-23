@@ -201,7 +201,7 @@ describe('scenes', () => {
   })
   it('has starting points for a game, a window, a break and nothing at all', () => {
     expect(kinds({ kind: 'game' })).toEqual(['webcam', 'display'])
-    expect(kinds({ kind: 'game' }, { ...options, gameCapture: true, cameras: [] })).toEqual(['game'])
+    expect(kinds({ kind: 'game' }, { ...options, gameCapture: true, cameras: [] })).toEqual(['display'])
     expect(kinds({ kind: 'game' }, null)).toEqual(['display'])
     expect(start({ kind: 'window', windowId: 'w1' })).toMatchObject({ name: 'Discord', layers: [{ rect: STAGE, locked: true }] })
     expect(kinds({ kind: 'break' })).toEqual(['text', 'color'])
@@ -295,6 +295,10 @@ describe('layers', () => {
     expect(sourceProblem({ kind: 'webcam', deviceId: 'old' }, options)).toMatch(/not connected/)
     expect(sourceProblem({ kind: 'window', windowId: 'w9' }, options)).toMatch(/closed/)
     expect(sourceProblem({ kind: 'display', displayId: 'd9' }, options)).toMatch(/not connected/)
+    // On Windows the title is part of the id, and it changes with every page or song.
+    const windows = [{ id: 'New page:Chrome:chrome.exe', title: 'New page', app: 'chrome' }]
+    expect(sourceProblem({ kind: 'window', windowId: 'Old page:Chrome:chrome.exe' }, { ...options, windows })).toBeNull()
+    expect(sourceProblem({ kind: 'window', windowId: 'Old page:Chrome:firefox.exe' }, { ...options, windows })).toMatch(/closed/)
     expect(sourceProblem({ kind: 'game', windowId: null }, options)).toMatch(/Windows/)
     expect(sourceProblem({ kind: 'game', windowId: null }, { ...options, gameCapture: true })).toBeNull()
     expect(sourceProblem({ kind: 'display', displayId: 'primary' }, { ...options, displays: [] })).toBeNull()
@@ -335,7 +339,7 @@ describe('what is saved', () => {
   const folder = mkdtempSync(join(tmpdir(), 'clipline-scenes-'))
   afterEach(() => rmSync(folder, { recursive: true, force: true }))
   it('is always accepted by the scene store, whatever people pull at', () => {
-    const store = createSceneStore({ file: join(folder, 'scenes.json'), log: () => undefined })
+    const store = createSceneStore({ file: join(folder, 'scenes.json'), platform: 'win32', log: () => undefined })
     const save = (patch: Partial<Layer>): void => void expect(() => store.save(updateLayer(two(), 'a', 'cam', patch))).not.toThrow()
     const extremes: LayerEffects[] = [
       { crop: { left: 5, top: -1, right: 0.9, bottom: 0.95 } }, { crop: { left: 0.45, top: 0.3333, right: 0.45, bottom: 0.6 } }, { opacity: -3 }, { opacity: NaN },
@@ -487,6 +491,27 @@ describe('SceneEditor', () => {
     expect(names()[0]).toBe('Edited')
     await vi.advanceTimersByTimeAsync(150)
     expect(save.mock.calls[0]![0]).toMatchObject({ activeSceneId: 'b', scenes: [{ name: 'Edited' }, {}] })
+  })
+
+  it('makes a scene live again when something else was picked on the Capture page', () => {
+    const { editor, save, activate, rename } = setup()
+    const quick = { name: 'Chat', source: { kind: 'window', windowId: 'w1' } } as const
+    const live = () => editor.getState().collection
+    editor.receive({ ...live(), quick })
+    expect(live().quick).toEqual(quick)
+    // Editing a scene is not choosing it.
+    rename('Edited')
+    editor.undo()
+    editor.redo()
+    editor.flush()
+    expect(save.mock.calls.at(-1)![0]).toMatchObject({ quick, scenes: [{ name: 'Edited' }, {}] })
+    editor.activate('a')
+    expect(activate).toHaveBeenCalledWith('a')
+    expect(live()).toMatchObject({ activeSceneId: 'a', quick: null })
+    // A new scene is there to be used.
+    editor.receive({ ...live(), quick })
+    editor.change((all) => addScene(all, { kind: 'empty' }, options, measure))
+    expect(live().quick).toBeUndefined()
   })
 
   it('does not bounce back when quick switches echo late', async () => {

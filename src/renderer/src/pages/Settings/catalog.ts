@@ -119,7 +119,7 @@ export const SECTIONS = [
         ],
       },
       {
-        title: 'Smoothness and recordings', second: true,
+        title: 'Smoothness, sound and recordings', second: true,
         items: [
           {
             id: 'fps', title: 'Smoothness', term: 'Frames per second', keys: ['fps'],
@@ -136,25 +136,30 @@ export const SECTIONS = [
             hint: 'MP4 plays everywhere. MKV keeps what was recorded even when the computer crashes in the middle, but Discord and some players do not show it.',
             words: 'format container mp4 mkv matroska crash power extension',
           },
+          {
+            id: 'audioKbps', title: 'Sound quality', term: 'Audio bitrate', keys: ['audioKbps'], advanced: true,
+            hint: 'Higher is better for music, and hard to hear for speech. In clips that fit Discord it takes room from the picture.',
+            words: 'audio bitrate kbps aac music',
+          },
         ],
       },
       {
-        title: 'How it is made', second: true,
+        title: 'Performance', second: true,
         items: [
+          {
+            id: 'pausePreview', title: 'Pause the live picture while you play', keys: ['pausePreview'],
+            hint: 'It stops while another app is in front, which leaves more of the graphics card to your game. Clips are not affected.',
+            words: 'performance gpu vram graphics lag fps preview live background optimize game',
+          },
           {
             id: 'encoder', title: 'What compresses the video', term: 'Encoder', keys: ['video.encoder'], advanced: true,
             hint: 'A graphics card leaves the processor free for your game. Automatic picks the best one in this computer.',
             words: 'encoder hardware gpu cpu nvenc amf quicksync videotoolbox x264 graphics card processor performance lag',
           },
           {
-            id: 'effort', title: 'Effort', term: 'Encoder preset', keys: ['video.effort'], advanced: true,
-            hint: 'More effort gets a little more detail into the same size. Choose Fastest if clips stutter.',
-            words: 'preset speed fast slow performance lag stutter',
-          },
-          {
-            id: 'audioKbps', title: 'Sound quality', term: 'Audio bitrate', keys: ['audioKbps'], advanced: true,
-            hint: 'Higher is better for music, and hard to hear for speech. In clips that fit Discord it takes room from the picture.',
-            words: 'audio bitrate kbps aac music',
+            id: 'effort', title: 'Effort', term: 'Encoder preset', keys: ['video.effort'],
+            hint: 'Fastest takes the least from your graphics card. Best gets a little more detail into the same size, at the cost of your game.',
+            words: 'preset gpu vram optimize speed fast slow performance lag stutter',
           },
         ],
       },

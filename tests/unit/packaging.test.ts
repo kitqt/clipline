@@ -53,6 +53,8 @@ describe('packaging config', () => {
     expect(packed(win.extraResources, [
       'obs64.pdb', 'obs_studio_client.lib', 'obs-plugins/64bit/libcef.dll', 'obs-plugins/64bit/obs-browser-page.exe', 'obs-plugins/64bit/obs-browser.dll',
       'obs-plugins/64bit/locales/en-US.pak', 'obs-plugins/64bit/icudtl.dat', 'data/obs-plugins/win-capture/graphics-hook64.pdb',
+      // With these, the engine could make every Vulkan game load its recorder.
+      'data/obs-plugins/win-capture/obs-vulkan32.json', 'data/obs-plugins/win-capture/obs-vulkan64.json',
       'data/obs-plugins/obs-browser/locale/en-US.ini', 'obs-plugins/64bit/rtmp-services.dll', 'data/obs-plugins/rtmp-services/package.json', 'data/obs-plugins/win-dshow/obs-virtualcam-module64.dll',
     ])).toEqual([])
     const macParts = ['bin/obs64', 'Frameworks/ffmpeg', 'PlugIns/mac-capture.plugin/Contents/MacOS/mac-capture']

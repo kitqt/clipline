@@ -58,6 +58,7 @@ export function defaultSettings(platform: Platform, saveFolder: string): Setting
     theme: 'dark',
     accent: 'glacier',
     previewOnHover: true,
+    pausePreview: true,
     launchAtLogin: false,
     closeToTray: true,
   }

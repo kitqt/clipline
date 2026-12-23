@@ -1,7 +1,7 @@
 {
   "name": "clipline",
   "productName": "Clipline",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Save the last few seconds of your screen and share it to Discord.",
   "license": "GPL-3.0-or-later",
   "private": true,

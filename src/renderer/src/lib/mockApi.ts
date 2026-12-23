@@ -131,6 +131,18 @@ const WINDOWS_DEVICES: Devices = {
   ],
 }
 
+/** `windows=0` has none open, `windows=many` more than the picker shows at first */
+function devices(): Devices {
+  const all = WINDOWS ? WINDOWS_DEVICES : MAC_DEVICES
+  const more = ['Spotify Premium', 'Clip guide – Google Chrome', 'Screenshots', 'VALORANT', 'A very long window title that nobody could ever fit into one line'].map((title) =>
+    WINDOWS ? { id: `${title}:Window:${title.split(' ')[0]}.exe`, title, app: title.split(' ')[0]! } : { id: `w ${title}`, title, app: title.split(' ').at(-1)! })
+  const windows = query.get('windows')
+  return { ...all, windows: windows === '0' ? [] : windows === 'many' ? [...all.windows, ...more] : all.windows }
+}
+/** Something like a screen, in another colour each time */
+const samplePicture = (index: number): string =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><rect width="320" height="180" fill="hsl(${200 + index * 47} 38% 24%)"/><rect x="24" y="22" width="190" height="112" rx="6" fill="hsl(${200 + index * 47} 40% 40%)"/><rect x="150" y="62" width="146" height="92" rx="6" fill="hsl(${230 + index * 47} 45% 58%)"/></svg>`)}`
+
 export function createMockBridge(): Bridge {
   const listeners = new Map<string, Set<(payload: never) => void>>()
   const emit = <C extends EventChannel>(channel: C, payload: EventMap[C]): void =>
@@ -189,6 +201,12 @@ export function createMockBridge(): Bridge {
         { id: 'l3', name: 'Message', source: { kind: 'text', text: 'Back in a minute', color: '#FFFFFF', fontSize: 120 }, rect: { x: 460, y: 460, width: 1000, height: 160 }, visible: true, locked: false },
       ] },
     ],
+  }
+  if (query.has('quick')) {
+    const { displays, windows } = devices()
+    scenes.quick = query.get('quick') === 'window'
+      ? { name: windows[1]!.title, source: { kind: 'window', windowId: windows[1]!.id } }
+      : { name: 'Whole screen', source: { kind: 'display', displayId: query.get('quick') === 'other' ? displays[1]!.id : 'primary' } }
   }
   // Without the webcam everything in the scene needs screen access.
   if (query.has('screen')) scenes.scenes[0]!.layers.shift()
@@ -255,7 +273,8 @@ export function createMockBridge(): Bridge {
   setInterval(() => emit('audio:levels', { system: 0.5 + Math.random() * 0.3, mic: Math.random() * 0.65 }), 100)
 
   const handlers: { [C in InvokeChannel]: (...args: Parameters<InvokeMap[C]>) => ReturnType<InvokeMap[C]> | Promise<ReturnType<InvokeMap[C]>> } = {
-    'app:info': () => ({ name: 'Clipline', version: '0.4.0', platform, discordConfigured: query.get('configured') !== '0', memoryBytes: Number(query.get('memory') ?? 16) * 1024 ** 3 }),
+    'app:info': () => ({ name: 'Clipline', version: '0.5.0', platform, discordConfigured: query.get('configured') !== '0', memoryBytes: Number(query.get('memory') ?? 16) * 1024 ** 3 }),
+    'app:firstPlace': () => null,
     'app:openLogs': () => undefined,
     'app:saveReport': async () => (await wait(400), `${FOLDER}/Clipline report.txt`),
     'settings:get': () => settings,
@@ -305,13 +324,19 @@ export function createMockBridge(): Bridge {
       setEngine({ recording: on, recordingStartedAt: on ? Date.now() : null, markers: 0 })
       return on || !startedAt ? null : addClip(newClip('recording', (Date.now() - startedAt) / 1000))
     },
+    'engine:thumbnails': async () => {
+      await wait(350)
+      const { displays, windows } = devices()
+      return Object.fromEntries([...displays, ...windows].map(({ id }, index) => [id, samplePicture(index)]))
+    },
     'engine:captureOptions': async () => (await wait(200), {
-      ...(WINDOWS ? WINDOWS_DEVICES : MAC_DEVICES),
+      ...devices(),
       gameCapture: WINDOWS, systemAudio: true,
     }),
     'scenes:get': () => scenes,
     'scenes:save': (next) => ((scenes = next), emit('scenes:changed', scenes), scenes),
-    'scenes:activate': (id) => ((scenes = { ...scenes, activeSceneId: id }), emit('scenes:changed', scenes), scenes),
+    'scenes:activate': (id) => ((scenes = { ...scenes, activeSceneId: id, quick: null }), emit('scenes:changed', scenes), scenes),
+    'scenes:showSource': (quick) => ((scenes = { ...scenes, quick }), emit('scenes:changed', scenes), scenes),
     'scenes:chooseImage': async () => (await wait(200), WINDOWS ? 'C:\\Users\\Sam\\Pictures\\logo.png' : '/Users/me/Pictures/logo.png'),
     'audio:get': () => audio,
     'audio:set': (next) => ((audio = next), emit('audio:changed', audio), audio),

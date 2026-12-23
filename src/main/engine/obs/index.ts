@@ -64,10 +64,18 @@ async function ordinaryWindows(): Promise<Set<string>> {
   return new Set(sources.filter(({ id }) => !own.has(id)).map(({ id }) => id.split(':')[1]!))
 }
 
-/** The native handle of a window of the app, for the engine to join on Windows */
-async function ownWindow(): Promise<Uint8Array | null> {
+/** Runs a task with the native handle of a window of the app, for the engine to join on Windows. Without a window, one is made for it. */
+async function withOwnWindow<T>(task: (handle: Uint8Array) => Promise<T>): Promise<T> {
   const { BrowserWindow } = await import('electron')
-  return BrowserWindow.getAllWindows()[0]?.getNativeWindowHandle() ?? null
+  // Not the message over the game or the one that plays sounds: those can be gone in a moment.
+  const open = BrowserWindow.getAllWindows().find((window) => window.isFocusable())
+  if (open) return task(open.getNativeWindowHandle())
+  const made = new BrowserWindow({ title: '', show: false, focusable: false, skipTaskbar: true, width: 100, height: 100 })
+  try {
+    return await task(made.getNativeWindowHandle())
+  } finally {
+    made.destroy()
+  }
 }
 
 /** Programs cannot run from inside the app's archive; they are kept in a folder next to it. */
@@ -232,7 +240,8 @@ export function createObsEngine({ engineDir, dataDir, log, hostPath }: ObsEngine
         granted = JSON.stringify(grants)
         wanted = { scenes: config.scenes, audio: config.audio }
         await current.link.call('open', START_LIMIT_MS, { module, pipe: current.server.pipe, dataDir })
-        const result = await current.link.call('start', LIMIT_MS, config, grants, mac ? null : await ownWindow())
+        const begin = (window: Uint8Array | null) => current.link.call('start', LIMIT_MS, config, grants, window)
+        const result = await (mac ? begin(null) : withOwnWindow(begin))
         saveLimit = saveLimitMs(config) + EXTRA_MS
         await followDisplays(current)
         followPrograms(current)

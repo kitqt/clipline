@@ -106,7 +106,7 @@
 .home-time strong {color:var(--accent-ink);font-variant-numeric:tabular-nums;font-weight:580}
 .home-time[data-off] strong {color:var(--ink-faint)}
 .buffer-ribbon {flex:1;display:flex;justify-content:flex-end;height:16px;mask-image:repeating-linear-gradient(90deg,black 0 2px,transparent 2px 6px);background:var(--track);margin-inline:12px}
-.buffer-ribbon div {background:var(--accent-ink);transition:width .25s linear}
+.buffer-ribbon div {background:var(--accent-ink)}
 .home-side {display:grid;grid-template-rows:auto auto auto;grid-template-columns:minmax(0,1fr);gap:clamp(12px,1.7vh,20px)}
 .home-panel {
   background:var(--surface);border:1px solid var(--line);border-radius:var(--r-panel);

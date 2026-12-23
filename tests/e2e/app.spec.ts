@@ -360,3 +360,58 @@ test('starts with Glacier, keeps a chosen palette after a restart and shows no s
   await expect(page.locator('html')).toHaveAttribute('data-accent', 'afterglow')
   expect(await frame()).toContain('181421')
 })
+
+test('shows a screen, a window or a scene in clips, whichever is picked, and leaves the scenes alone', async () => {
+  let page = await launch()
+  await skipSetup(page)
+  const before = await call(page, 'scenes:get')
+  const source = page.getByRole('button', { name: /^Source: / })
+  const choose = async (name: RegExp): Promise<void> => {
+    await source.click()
+    await page.getByRole('radio', { name }).click()
+  }
+  await expect(source).toHaveAccessibleName(/Main/)
+  await choose(/^Test game/)
+  await expect(source).toHaveAccessibleName(/Test game/)
+  // A click right after closing belongs to the closing.
+  await page.waitForTimeout(300)
+  await source.click()
+  await expect(page.getByRole('radio', { checked: true })).toHaveAccessibleName(/^Test game/)
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(300)
+  await choose(/^Second test display/)
+  await expect(source).toHaveAccessibleName(/Second test display/)
+  expect((await call(page, 'scenes:get')).scenes).toEqual(before.scenes)
+
+  await app!.close()
+  page = await launch()
+  const again = page.getByRole('button', { name: /^Source: / })
+  await expect(again).toHaveAccessibleName(/Second test display/)
+
+  // The Scenes page says that no scene is in clips, and brings one back.
+  await page.getByRole('button', { name: 'Scenes', exact: true }).click()
+  await expect(page.getByText('Clips show Second test display right now, not a scene.')).toBeVisible()
+  await page.getByRole('button', { name: 'Use this scene' }).click()
+  await expect.poll(async () => (await call(page, 'scenes:get')).quick).toBeNull()
+  await page.getByRole('button', { name: 'Capture', exact: true }).click()
+  await expect(again).toHaveAccessibleName(/Main/)
+})
+
+test('goes on clipping without its window, and opens a new one at the clip that was asked for', async () => {
+  const page = await launch()
+  await skipSetup(page, { closeToTray: true })
+  await page.getByRole('switch', { name: 'Clipping' }).click()
+  await expect(page.getByRole('switch', { name: 'Clipping' })).toBeChecked()
+  // What happens by itself a minute after the window was closed
+  await app!.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.destroy())
+  await expect.poll(() => app!.windows().length).toBe(0)
+
+  const opened = app!.waitForEvent('window')
+  await app!.evaluate(({ app: main }) => void main.emit('activate'))
+  const next = await opened
+  await expect(next.getByRole('switch', { name: 'Clipping' })).toBeChecked()
+  await next.waitForTimeout(1500)
+  await next.getByRole('button', { name: /^Save clip/ }).click()
+  await expect.poll(async () => (await call(next, 'library:list', {})).length, { timeout: 15_000 }).toBe(1)
+  expect(await app!.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)).toBe(1)
+})

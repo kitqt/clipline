@@ -57,6 +57,7 @@ const VALID: Record<Exclude<keyof Settings, 'hotkeys' | 'video'>, Check> = {
   theme: isOneOf('dark', 'black', 'light', 'system'),
   accent: isOneOf('glacier', 'afterglow', 'apex', 'velvet', 'blue', 'violet', 'green', 'orange', 'pink', 'grey'),
   previewOnHover: isBoolean,
+  pausePreview: isBoolean,
   launchAtLogin: isBoolean,
   closeToTray: isBoolean,
 }

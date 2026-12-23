@@ -1,6 +1,7 @@
 // Everything the app does with osn. Runs in its own process (see host.ts), because every call here blocks.
 import { basename, join } from 'node:path'
 import { totalmem } from 'node:os'
+import { setTimeout as sleep } from 'node:timers/promises'
 import type { AudioLevels, AudioSettings, CaptureOptions, DeviceOption, DisplayOption, EngineStats, Platform, Rect, SceneCollection } from '@shared/types'
 import { CANVAS } from '@shared/constants'
 import type { EngineConfig } from '../../contracts'
@@ -14,6 +15,12 @@ import { MAC_SCREEN, MAC_SYSTEM_SOUND, parseAudioApps, parseCameras, parseDevice
 import { Stage } from './stage'
 
 const PREVIEW = 'preview'
+/** Long enough for "off and on again", and for moving the live picture, without closing every capture in between */
+const REST_AFTER_MS = 5_000
+/** Captures need a moment to begin again. Without it, clips and recordings would begin with a black picture. */
+const WAKE_MS = 300
+/** The smallest output that every graphics card accepts */
+const SPARE = { baseWidth: 64, baseHeight: 64, outputWidth: 64, outputHeight: 64 }
 
 /** The size everything is drawn in, as a multiple of the canvas that layers are placed on. Never below the largest file, so nothing is enlarged. */
 const canvasScale = ({ quality, recordingQuality }: EngineConfig): number =>
@@ -62,6 +69,11 @@ export class Session {
   private readonly platform: Platform
   private readonly log: SessionOptions['log']
   private readonly types: string[]
+  /**
+   * Streamlabs' engine draws the first of its outputs twice, once for a view that nobody can use. So the first one is
+   * tiny and empty, and the real one is drawn once.
+   */
+  private readonly spare: OsnVideo
   private readonly video: OsnVideo
   private readonly recorder: Recorder
   private readonly stage: Stage
@@ -72,6 +84,9 @@ export class Session {
   /** The counts when clipping or recording began */
   private begun: Pictures | null = null
   private made = 0
+  /** How many are waiting for a picture right now */
+  private waiting = 0
+  private restTimer: NodeJS.Timeout | undefined
 
   /** Expects osn to be connected and initialised. */
   constructor({ osn, platform, dataDir, log, onLevels, onFailure, now = Date.now, memory = totalmem() }: SessionOptions) {
@@ -81,6 +96,7 @@ export class Session {
     this.types = osn.InputFactory.types()
     osn.AudioFactory.audioContext = { sampleRate: 48_000, speakers: STEREO }
     osn.Global.multipleRendering = false
+    this.spare = osn.VideoFactory.create()
     this.video = osn.VideoFactory.create()
     this.recorder = new Recorder({ osn, video: this.video, log, onFailure, now, memory })
     this.stage = new Stage({
@@ -102,6 +118,7 @@ export class Session {
     if (window) this.joinWindow(window)
     this.applyScenes(config.scenes, grants)
     this.applyAudio(config.audio, grants)
+    this.restSoon()
     return result
   }
 
@@ -123,7 +140,9 @@ export class Session {
   configure(config: EngineConfig): { encoder: string } {
     const scale = canvasScale(config)
     this.recorder.destroy()
-    this.video.video = videoSettings(config, scale)
+    const settings = videoSettings(config, scale)
+    this.spare.video = { ...settings, ...SPARE }
+    this.video.video = settings
     this.config = config
     this.recorder.configure(config)
     this.stage.configure({ scale, showCursor: config.showCursor, transition: config.transition })
@@ -131,13 +150,16 @@ export class Session {
   }
 
   async startBuffer(): Promise<{ encoder: string }> {
-    this.countFromNow()
-    await this.recorder.startBuffer()
-    return { encoder: this.recorder.encoder }
+    return this.withPicture(async () => {
+      this.countFromNow()
+      await this.recorder.startBuffer()
+      return { encoder: this.recorder.encoder }
+    })
   }
 
-  stopBuffer(): Promise<void> {
-    return this.recorder.stopBuffer()
+  async stopBuffer(): Promise<void> {
+    await this.recorder.stopBuffer()
+    this.restSoon()
   }
 
   saveBuffer(): Promise<string> {
@@ -145,19 +167,47 @@ export class Session {
   }
 
   startRecording(): Promise<void> {
-    this.countFromNow()
-    return this.recorder.startRecording()
+    return this.withPicture(() => {
+      this.countFromNow()
+      return this.recorder.startRecording()
+    })
   }
 
   stopRecording(): Promise<string> {
-    return this.recorder.stopRecording()
+    return this.recorder.stopRecording().finally(() => this.restSoon())
   }
 
   async screenshot(): Promise<string> {
     const { saveFolder } = this.config!
-    const { path } = await this.osn.NodeObs.OBS_content_takeScreenshot(this.video, usableFolder(saveFolder), FILE_TIME, false)
+    const { path } = await this.withPicture(() =>
+      this.osn.NodeObs.OBS_content_takeScreenshot(this.video, usableFolder(saveFolder), FILE_TIME, false))
     // The engine was given the folder's real location; answer with the one the person chose.
     return join(saveFolder, basename(path))
+  }
+
+  /* ---------- Resting while nobody needs the picture ---------- */
+
+  private async withPicture<T>(task: () => Promise<T>): Promise<T> {
+    this.waiting++
+    try {
+      if (this.stage.wake()) await sleep(WAKE_MS)
+      return await task()
+    } finally {
+      this.waiting--
+      this.restSoon()
+    }
+  }
+
+  private restSoon(): void {
+    clearTimeout(this.restTimer)
+    this.restTimer = setTimeout(() => {
+      if (this.waiting || this.recorder.active || this.previewArea) return
+      try {
+        this.stage.rest()
+      } catch (error) {
+        this.log('The engine could not rest', error)
+      }
+    }, REST_AFTER_MS)
   }
 
   /* ---------- Numbers ---------- */
@@ -272,6 +322,7 @@ export class Session {
   /** Returns the shared surface to draw from on macOS when it is new, otherwise null. */
   showPreview({ window, area: { x, y, width, height } }: PreviewRequest): number | null {
     const { NodeObs } = this.osn
+    this.stage.wake()
     if (!this.previewArea) {
       NodeObs.OBS_content_createDisplay(Buffer.from(window), PREVIEW, 0, false, this.video)
       NodeObs.OBS_content_setPaddingSize(PREVIEW, 0)
@@ -291,6 +342,7 @@ export class Session {
     if (!this.previewArea) return
     this.previewArea = null
     this.osn.NodeObs.OBS_content_destroyDisplay(PREVIEW)
+    this.restSoon()
   }
 
   /* ---------- Ending ---------- */
@@ -305,6 +357,7 @@ export class Session {
     this.stage.stop()
     await this.recorder.stop()
     this.hidePreview()
+    clearTimeout(this.restTimer)
     this.osn.NodeObs.RemoveVolmeterCallback()
     this.osn.NodeObs.RemoveSourceCallback()
     this.recorder.destroy()

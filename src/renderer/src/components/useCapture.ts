@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { shownScene } from '@shared/scenes'
 import { wouldBeBlack } from '@shared/screenAccess'
 import { call } from '@/lib/api'
 import { useScenes } from '@/lib/live'
@@ -23,9 +24,8 @@ export function useScreenAccess() {
   const { engine } = useApp()
   const { state, asking, request, openSettings } = usePermissions()
   const scenes = useScenes()
-  const scene = scenes?.scenes.find(({ id }) => id === scenes.activeSceneId)
   return {
-    blocked: !!state && wouldBeBlack(scene, state.screen) && !engine.clipping && !engine.isFake,
+    blocked: !!state && !!scenes && wouldBeBlack(shownScene(scenes), state.screen) && !engine.clipping && !engine.isFake,
     denied: state?.screen === 'denied',
     asking: asking === 'screen',
     request: () => void request('screen'),

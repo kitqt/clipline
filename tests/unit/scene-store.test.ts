@@ -4,12 +4,12 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createSceneStore } from '../../src/main/scenes/sceneStore'
 import { defaultAudio } from '@shared/defaults'
-import type { AudioSettings, Layer, SceneCollection } from '@shared/types'
+import type { AudioSettings, Layer, Platform, QuickSource, SceneCollection } from '@shared/types'
 
 let folder: string
 let file: string
 const log = vi.fn()
-const open = () => createSceneStore({ file, log })
+const open = (platform: Platform = 'win32') => createSceneStore({ file, platform, log })
 const code = (expected: string) => expect.objectContaining({ name: 'AppError', code: expected })
 
 beforeEach(() => {
@@ -56,7 +56,7 @@ describe('saving', () => {
     const audio: AudioSettings = { system: { ...system, deviceId: 'x', volume: 0.5, apps: ['game'] }, mic: { ...mic, muted: true, gateDb: -40 } }
     expect(store.setAudio(audio)).toEqual(audio)
     const reopened = open()
-    expect(reopened.get()).toEqual({ ...two(), activeSceneId: 'a' })
+    expect(reopened.get()).toEqual({ ...two(), activeSceneId: 'a', quick: null })
     expect(reopened.getAudio()).toEqual(audio)
     expect(readdirSync(join(folder, 'data'))).toEqual(['scenes.json'])
   })
@@ -72,10 +72,10 @@ describe('saving', () => {
   it('takes over a restored copy, or changes nothing when it cannot be used', () => {
     const store = open()
     store.replace({ scenes: two(), audio: defaultAudio() })
-    expect(store.get()).toEqual(two())
+    expect(store.get()).toEqual({ ...two(), quick: null })
     expect(() => store.replace({ scenes: { scenes: [], activeSceneId: 'a' }, audio: defaultAudio() })).toThrow(code('invalid_scenes'))
     expect(() => store.replace(null)).toThrow(code('invalid_scenes'))
-    expect(store.get()).toEqual(two())
+    expect(store.get()).toEqual({ ...two(), quick: null })
   })
 
   it('refuses effects and sound settings that make no sense', () => {
@@ -96,6 +96,30 @@ describe('saving', () => {
     given.scenes.pop()
     store.get().scenes.pop()
     expect(store.get()).toEqual(two())
+  })
+
+  const window: QuickSource = { name: 'Chat', source: { kind: 'window', windowId: 'Chat:Main:chat.exe' } }
+  it('shows a screen or window beside the scenes until one of them is chosen again', () => {
+    const store = open()
+    store.save(two())
+    expect(store.showSource(window)).toEqual({ ...two(), quick: window })
+    expect(open().get().quick).toEqual(window)
+    expect(store.activate('b')).toEqual({ ...two(), quick: null })
+    for (const source of [{ kind: 'window', windowId: '' }, { kind: 'webcam', deviceId: 'x' }, undefined]) {
+      expect(() => store.showSource({ name: 'x', source } as never)).toThrow(code('invalid_scenes'))
+    }
+  })
+
+  it('forgets a window after a restart on macOS, where its number can belong to another one by then', () => {
+    const store = open('darwin')
+    store.save(two())
+    store.showSource(window)
+    expect(open('darwin').get()).toEqual({ ...two(), quick: null })
+    const display: QuickSource = { name: 'Whole screen', source: { kind: 'display', displayId: 'primary' } }
+    store.showSource(display)
+    expect(open('darwin').get().quick).toEqual(display)
+    store.replace({ scenes: { ...two(), quick: display }, audio: defaultAudio() })
+    expect(store.get().quick).toBeNull()
   })
 
   const broken: [string, (collection: SceneCollection) => void][] = [

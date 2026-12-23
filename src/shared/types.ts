@@ -235,6 +235,8 @@ export interface Settings {
   theme: Theme
   accent: Accent
   previewOnHover: boolean
+  /** The live picture stops while another app is in front. Clips are not affected */
+  pausePreview: boolean
   launchAtLogin: boolean
   /** Closing the window keeps the app running in the tray or menu bar */
   closeToTray: boolean
@@ -418,9 +420,17 @@ export interface Scene {
   layers: Layer[]
 }
 
+/** One screen or window that clips show instead of a scene */
+export interface QuickSource {
+  name: string
+  source: Extract<LayerSource, { kind: 'display' | 'window' }>
+}
+
 export interface SceneCollection {
   scenes: Scene[]
   activeSceneId: string
+  /** While there is one, no scene is in clips. Making a scene active takes it away (see src/shared/scenes.ts) */
+  quick?: QuickSource | null
 }
 
 export interface AudioChannel {

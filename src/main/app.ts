@@ -9,6 +9,7 @@ import {
 import { APP_ID, APP_NAME, DISCORD_CLIENT_ID } from '@shared/constants'
 import { canPost } from '@shared/discord'
 import { AppError } from '@shared/errors'
+import { forRecorder } from '@shared/scenes'
 import type { AppInfo, CaptureWarning, Platform, SceneCollection, Settings } from '@shared/types'
 import { captureSettings, createActions, type Actions } from './actions'
 import { createCalls } from './calls'
@@ -19,11 +20,12 @@ import { createUploadQueue } from './discord/uploadQueue'
 import { createFakeEngine } from './engine/fake'
 import { createObsEngine } from './engine/obs'
 import { createEngineService } from './engine/service'
-import { handleCalls, sender } from './ipc'
+import { handleCalls } from './ipc'
 import { createEditor } from './library/editor'
 import { createLibrary } from './library/library'
 import { createMediaTools } from './library/media'
 import { handleMediaProtocol } from './library/protocol'
+import { createMainWindow } from './mainWindow'
 import { paths } from './paths'
 import { createSceneStore } from './scenes/sceneStore'
 import { createBackups } from './system/backups'
@@ -38,6 +40,8 @@ import { clearScreenAccess, createPermissionService } from './system/permissions
 import { createReport } from './system/report'
 import { createSecretStore } from './system/secrets'
 import { createSettingsStore } from './system/settings'
+import { createSoundPlayer } from './system/soundPlayer'
+import { takeThumbnails } from './system/thumbnails'
 import { createTray } from './system/tray'
 import { applyLook, createWindow } from './window'
 
@@ -66,7 +70,7 @@ export async function runApp(): Promise<void> {
     defaults: { saveFolder: paths.defaultSaveFolder(), platform },
     log,
   })
-  const scenes = createSceneStore({ file: join(data, 'scenes.json'), log })
+  const scenes = createSceneStore({ file: join(data, 'scenes.json'), platform, log })
   const secrets = createSecretStore({ file: join(data, 'secrets.json'), safeStorage, log })
   const permissions = createPermissionService({
     platform, systemPreferences, desktopCapturer, shell, log,
@@ -114,7 +118,7 @@ export async function runApp(): Promise<void> {
     const { saveFolder } = settings.get()
     // Windows refuses to "create" the top of a drive, such as D:\, although it is there.
     if (!existsSync(saveFolder)) mkdirSync(saveFolder, { recursive: true })
-    return { ...captureSettings(settings.get()), scenes: scenes.get(), audio: scenes.getAudio() }
+    return { ...captureSettings(settings.get()), scenes: forRecorder(scenes.get()), audio: scenes.getAudio() }
   }
   const engine = createEngineService({
     adapter:
@@ -127,16 +131,18 @@ export async function runApp(): Promise<void> {
 
   const loginItem = createLoginItem({ app, platform })
   const startHidden = loginItem.openedByIt() && settings.get().setupComplete
-  const window = createWindow({ show: !startHidden, look: settings.get() })
-  const send = sender(window)
+  const window = createMainWindow({
+    make: (show) => connectWindow(createWindow({ show, look: settings.get() })),
+    inUse: (closed) =>
+      !settings.get().setupComplete || engine.status().recording || closed.webContents.executeJavaScript('!!document.querySelector("[data-keep], [aria-modal]")'),
+  })
+  const { send } = window
   const overlay = createOverlay({ BrowserWindow, screen, settings, platform, log })
-  const notifier = createNotifier({ settings, Notification, overlay, playSound: (name) => send('sound:play', name), log })
-
-  const openWindow = (): void => {
-    if (window.isMinimized()) window.restore()
-    window.show()
-    window.focus()
-  }
+  const sounds = createSoundPlayer({ BrowserWindow, settings, dir: join(paths.resources, 'sounds'), log })
+  const notifier = createNotifier({
+    settings, Notification, overlay, log,
+    playSound: (name) => (window.current() ? send('sound:play', name) : sounds.play(name)),
+  })
 
   const actions: Actions = createActions({
     settings, scenes, engine, library, editor, uploads, notifier, permissions, log,
@@ -179,7 +185,7 @@ export async function runApp(): Promise<void> {
     iconDir: join(paths.resources, 'tray'),
     appName: APP_NAME,
     actions: {
-      open: openWindow,
+      open: () => window.open(),
       setClipping: (on) => inBackground(() => actions.switchClipping(on)),
       saveClip: () => inBackground(actions.saveClip),
       setRecording: (on) => inBackground(() => actions.setRecording(on)),
@@ -225,7 +231,6 @@ export async function runApp(): Promise<void> {
     refreshedAt = Date.now()
     discord.refresh().catch((error: unknown) => log('discord', 'The servers could not be checked', error instanceof AppError ? error.code : error))
   }
-  window.on('focus', refreshServers)
   // Whoever has just signed in comes back from the browser with a fresh list. Discord refuses to be asked twice in a row.
   discord.onChange((connection) => {
     if (connection?.status === 'ok') refreshedAt = Date.now()
@@ -243,17 +248,17 @@ export async function runApp(): Promise<void> {
     if (installed() && recorder) inBackground(() => engine.reconfigure())
     if (changed('hotkeys')) applyHotkeys()
     if (changed('launchAtLogin')) loginItem.set(next.launchAtLogin)
-    if (changed('theme') || changed('accent')) applyLook(window, next)
+    if (changed('theme') || changed('accent')) window.current() && applyLook(window.current()!, next)
     if (changed('storageLimitGb') || changed('deleteAfterDays')) cleanUpLater()
   })
-  nativeTheme.on('updated', () => settings.get().theme === 'system' && applyLook(window, settings.get()))
+  nativeTheme.on('updated', () => settings.get().theme === 'system' && window.current() && applyLook(window.current()!, settings.get()))
 
   /** Shortcuts, the engine and the interface follow the saved scenes and sound. */
   const onScenes = async (next: SceneCollection): Promise<void> => {
     applyHotkeys()
     backups.touched()
     send('scenes:changed', next)
-    if (installed()) await engine.applyScenes(next)
+    if (installed()) await engine.applyScenes(forRecorder(next))
   }
   const onAudio = async (): Promise<void> => {
     backups.touched()
@@ -266,6 +271,8 @@ export async function runApp(): Promise<void> {
   engine.onStatus((status) => {
     send('engine:status', status)
     refreshTray()
+    // Only through a window does Windows say that it is about to shut down. See below.
+    if (status.recording) window.prepare()
     // The other warnings are shown in the window, where they can be acted on.
     if (status.warnings.includes('disk_low') && !warned.includes('disk_low')) {
       notifier.problem('Your disk is nearly full. Free some space, because recording stops when it runs out.')
@@ -296,10 +303,7 @@ export async function runApp(): Promise<void> {
   uploads.onUploaded((clip) => notifier.uploaded(clip))
   uploads.onFailed((clip) => notifier.uploadFailed(clip))
   notifier.onToast((toast) => send('toast', toast))
-  notifier.onClick((clipId) => {
-    openWindow()
-    send('navigate', clipId ? { page: 'library', clipId } : { page: 'home' })
-  })
+  notifier.onClick((clipId) => window.open(clipId ? { page: 'library', clipId } : { page: 'home' }))
 
   /* ---------- Calls from the interface ---------- */
 
@@ -313,9 +317,10 @@ export async function runApp(): Promise<void> {
     }),
   })
   handleCalls(
-    window,
+    window.current,
     createCalls({
-      window, info, settings, scenes, backups, permissions, hotkeys, engine, library, editor, discord, uploads, report, actions, pauseHotkeys, onScenes, onAudio, openWindow,
+      window, info, settings, scenes, backups, permissions, hotkeys, engine, library, editor, discord, uploads, report, actions, pauseHotkeys, onScenes, onAudio,
+      thumbnails: (of) => takeThumbnails(of, { desktopCapturer, screen, platform }),
       logDir: join(data, 'logs'),
       dragIcon: join(paths.resources, 'icon.png'),
       copyFiles: createCopyFiles({ platform, clipboard, log }),
@@ -335,20 +340,36 @@ export async function runApp(): Promise<void> {
 
   let quitting = false
   let readyToQuit = false
-  // Closing the window keeps clipping in the background; the tray icon stays. Unless the person wants it to end.
-  window.on('close', (event) => {
-    if (readyToQuit) return
-    event.preventDefault()
-    if (!quitting && !settings.get().closeToTray) return app.quit()
-    window.hide()
-    if (!quitting) explainClosing()
-  })
-  // The live picture must not linger over other windows.
-  for (const name of ['hide', 'minimize'] as const) window.on(name as 'hide', () => void engine.hidePreview().catch(() => undefined))
-  // Shortcuts must work again the moment another app is in front, whatever the window was doing.
-  window.on('blur', () => choosingKeys && pauseHotkeys(false))
-  app.on('second-instance', openWindow)
-  app.on('activate', openWindow)
+  /** What every window needs: there is a new one each time it is opened after having been closed for a while. */
+  function connectWindow(made: BrowserWindow): BrowserWindow {
+    made.on('focus', refreshServers)
+    // Closing the window keeps clipping in the background; the tray icon stays. Unless the person wants it to end.
+    made.on('close', (event) => {
+      if (readyToQuit) return
+      event.preventDefault()
+      if (!quitting && !settings.get().closeToTray) return app.quit()
+      made.hide()
+      if (!quitting) explainClosing()
+    })
+    // The live picture must not linger over other windows.
+    for (const name of ['hide', 'minimize'] as const) made.on(name as 'hide', () => void engine.hidePreview().catch(() => undefined))
+    // Shortcuts must work again the moment another app is in front, whatever the window was doing.
+    for (const name of ['blur', 'closed'] as const) made.on(name as 'blur', () => choosingKeys && pauseHotkeys(false))
+    // Windows shuts down or signs out without "before-quit" and ends the app at once. That is fine, except during a
+    // recording. Windows then waits, but only for apps with a visible window, and goes on when the app has quit.
+    made.on('query-session-end', (event) => {
+      if (!engine.status().recording) return
+      event.preventDefault()
+      window.open()
+      app.quit()
+    })
+    return made
+  }
+
+  app.on('second-instance', () => window.open())
+  app.on('activate', () => window.open())
+  // Without this, Electron would end the app together with its last window.
+  app.on('window-all-closed', () => undefined)
   app.on('before-quit', (event) => {
     if (readyToQuit) return
     event.preventDefault()
@@ -363,24 +384,16 @@ export async function runApp(): Promise<void> {
       }
       clearTimeout(cleaning)
       editor.dispose()
-      await Promise.allSettled([engine.shutdown(), uploads.stop()])
+      await Promise.allSettled([engine.shutdown({ forGood: true }), uploads.stop()])
       await library.close()
       overlay.dispose()
+      sounds.dispose()
       tray.dispose()
     })().finally(() => {
       readyToQuit = true
       app.quit()
     })
   })
-  // Windows shuts down or signs out without "before-quit" and ends the app at once. That is fine, except during a
-  // recording. Windows then waits, but only for apps with a visible window, and goes on when the app has quit.
-  window.on('query-session-end', (event) => {
-    if (!engine.status().recording) return
-    event.preventDefault()
-    openWindow()
-    app.quit()
-  })
-
   applyHotkeys()
   refreshTray()
   loginItem.repair(settings.get().launchAtLogin)
@@ -391,5 +404,6 @@ export async function runApp(): Promise<void> {
   if (status === 'ok') setTimeout(refreshServers, REFRESH_AFTER_MS)
   cleanUpLater()
   if (settings.get().setupComplete && settings.get().clippingOnLaunch) inBackground(() => actions.setClipping(true))
+  if (!startHidden) window.open()
   log('app', `started ${app.getVersion()} on ${platform} ${process.arch}`)
 }

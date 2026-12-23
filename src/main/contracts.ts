@@ -4,7 +4,7 @@ import type { BrowserWindow } from 'electron'
 import type { Quality } from '@shared/bitrate'
 import type {
   AudioLevels, AudioSettings, CaptureOptions, Clip, ClipKind, ClipQuery, ClipUpload, Collection, DiscordConnection, DiscordServer, Edit,
-  EncoderEffort, EngineStats, EngineStatus, ExportOptions, Hotkeys, HotkeyCheck, JobProgress, PermissionKind, Permissions, Rect, SceneCollection, Settings,
+  EncoderEffort, EngineStats, EngineStatus, ExportOptions, Hotkeys, HotkeyCheck, JobProgress, PermissionKind, Permissions, QuickSource, Rect, SceneCollection, Settings,
   SettingsBackup, StorageInfo, Toast, UploadsState,
 } from '@shared/types'
 import type { SettingsPatch, UploadOptions } from '@shared/ipc'
@@ -86,7 +86,8 @@ export interface EngineService {
   onRecordingEnded(listener: (recording: FinishedRecording, reason: string) => void): Unsubscribe
   start(): Promise<EngineStatus>
   restart(): Promise<EngineStatus>
-  shutdown(): Promise<void>
+  /** `forGood`: the app is quitting, so nothing may start the engine again */
+  shutdown(options?: { forGood?: boolean }): Promise<void>
   setClipping(on: boolean): Promise<EngineStatus>
   /** Path of the saved file. Throws AppError('clipping_off') when clipping is off. `startFresh` then empties what was kept */
   saveClip(options?: { startFresh?: boolean }): Promise<string>
@@ -111,6 +112,8 @@ export interface SceneStore {
   /** Validates (at least one scene, active scene exists, unique ids) and saves */
   save(collection: SceneCollection): SceneCollection
   activate(sceneId: string): SceneCollection
+  /** One screen or window instead of a scene, until a scene is made active */
+  showSource(source: QuickSource): SceneCollection
   getAudio(): AudioSettings
   setAudio(audio: AudioSettings): AudioSettings
   /** Replaces everything, for restoring a copy. Throws AppError when it cannot be used, and then changes nothing */

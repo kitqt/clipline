@@ -2,6 +2,7 @@ import { useImperativeHandle, useRef, type CSSProperties, type MouseEvent, type 
 import { LockSimple, Warning } from '@phosphor-icons/react'
 import { CANVAS } from '@shared/constants'
 import type { CaptureOptions, Layer, Rect } from '@shared/types'
+import { useAway } from '@/lib/away'
 import { usePreview } from '@/lib/preview'
 import { contains, dragCrop, HANDLES, layerAt, move, NO_CROP, resize, uncropped, type Guide, type Handle, type Point } from './geometry'
 import { LINE_HEIGHT } from './hooks'
@@ -63,8 +64,9 @@ export function Stage({ layers, selected, options, picture, cropping, linked, dr
 }) {
   const stage = useRef<HTMLDivElement>(null)
   const press = useRef<Press | null>(null)
+  const away = useAway()
   const shownLayers = layers.filter((layer) => layer.visible)
-  usePreview(stage, picture && !drag && shownLayers.length > 0, onPictureFail)
+  usePreview(stage, picture && !away && !drag && shownLayers.length > 0, onPictureFail)
 
   const stop = (): void => {
     press.current = null

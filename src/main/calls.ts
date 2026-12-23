@@ -2,16 +2,17 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { extname, isAbsolute, join } from 'node:path'
-import { clipboard, dialog, nativeImage, shell, type BrowserWindow } from 'electron'
+import { clipboard, dialog, nativeImage, shell } from 'electron'
 import { ADD_BOT_URL, APP_NAME, VIDEO_EXTENSIONS } from '@shared/constants'
 import { AppError } from '@shared/errors'
-import type { AppInfo, Clip, SceneCollection, Settings } from '@shared/types'
+import type { AppInfo, CaptureOptions, Clip, SceneCollection, Settings } from '@shared/types'
 import type { Actions } from './actions'
 import type {
   Backups, CopyFiles, DiscordService, Editor, EngineService, HotkeyService, Library, PermissionService, SceneStore, SettingsStore, UploadQueue,
 } from './contracts'
 import type { Handlers } from './ipc'
 import { safeName } from './library/names'
+import type { MainWindow } from './mainWindow'
 
 const VIDEOS = [{ name: 'Videos', extensions: [...VIDEO_EXTENSIONS] }]
 const EXPORT_NAMES = { mp4: 'Video', gif: 'GIF', mp3: 'Sound' }
@@ -28,7 +29,8 @@ interface Moved {
 }
 
 export function createCalls(options: {
-  window: BrowserWindow
+  /** There is one whenever its page calls */
+  window: Pick<MainWindow, 'current' | 'takePlace' | 'open'>
   info: AppInfo
   logDir: string
   dragIcon: string
@@ -48,19 +50,19 @@ export function createCalls(options: {
   pauseHotkeys: (paused: boolean) => void
   /** After scenes were saved or replaced: shortcuts, the engine and the interface have to follow */
   onScenes: (scenes: SceneCollection) => Promise<void>
+  thumbnails: (of: CaptureOptions) => Promise<Record<string, string>>
   onAudio: () => Promise<void>
-  openWindow: () => void
 }): Handlers {
   const { window, info, logDir, dragIcon, settings, scenes, backups, permissions, hotkeys, engine, library, editor, discord, uploads, copyFiles, report, actions } = options
   const { clipOf } = actions
 
   const pick = async (choice: Electron.OpenDialogOptions): Promise<string[]> => {
-    const { canceled, filePaths } = await dialog.showOpenDialog(window, choice)
+    const { canceled, filePaths } = await dialog.showOpenDialog(window.current()!, choice)
     return canceled ? [] : filePaths
   }
   const pickOne = async (choice: Electron.OpenDialogOptions): Promise<string | null> => (await pick(choice))[0] ?? null
   const pickPlace = async (name: string, extension: string, kind: string): Promise<string | null> => {
-    const { canceled, filePath } = await dialog.showSaveDialog(window, { defaultPath: name, filters: [{ name: kind, extensions: [extension] }] })
+    const { canceled, filePath } = await dialog.showSaveDialog(window.current()!, { defaultPath: name, filters: [{ name: kind, extensions: [extension] }] })
     if (canceled || !filePath) return null
     return extname(filePath) ? filePath : `${filePath}.${extension}`
   }
@@ -100,6 +102,7 @@ export function createCalls(options: {
 
   return {
     'app:info': () => info,
+    'app:firstPlace': () => window.takePlace(),
     'app:openLogs': () => openPath(logDir),
     'app:saveReport': async () => {
       const file = await pickPlace(`${APP_NAME} report.txt`, 'txt', 'Text')
@@ -152,6 +155,11 @@ export function createCalls(options: {
       await actions.started()
       return engine.captureOptions()
     },
+    'engine:thumbnails': async () => {
+      // Looking without permission would make macOS ask at a moment nobody expects. The stand-in's screens do not exist.
+      const maySee = ['granted', 'not_needed'].includes(permissions.get().screen) && !engine.status().isFake
+      return maySee ? options.thumbnails(await engine.captureOptions()) : {}
+    },
 
     'scenes:get': () => scenes.get(),
     'scenes:save': async (collection) => {
@@ -160,6 +168,11 @@ export function createCalls(options: {
       return next
     },
     'scenes:activate': actions.activateScene,
+    'scenes:showSource': async (source) => {
+      const next = scenes.showSource(source)
+      await options.onScenes(next)
+      return next
+    },
     'scenes:chooseImage': () => pickOne({ properties: ['openFile'], filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'gif', 'bmp', 'webp'] }] }),
     'audio:get': () => scenes.getAudio(),
     'audio:set': async (audio) => {
@@ -167,7 +180,7 @@ export function createCalls(options: {
       await options.onAudio()
       return next
     },
-    'preview:show': (area) => engine.showPreview(window, area),
+    'preview:show': (area) => engine.showPreview(window.current()!, area),
     'preview:hide': () => engine.hidePreview(),
 
     'library:list': (query) => library.list(query),
@@ -191,7 +204,7 @@ export function createCalls(options: {
     'library:copyFiles': (ids) => copyFiles(filesOf(ids)),
     'library:dragFiles': (ids) => {
       const files = filesOf(ids)
-      window.webContents.startDrag({ file: files[0]!, files, icon: dragPicture(ids[0]!) })
+      window.current()!.webContents.startDrag({ file: files[0]!, files, icon: dragPicture(ids[0]!) })
     },
     'library:import': async (paths) => {
       const chosen = paths?.filter((path) => typeof path === 'string' && isAbsolute(path)) ?? (await pick({ properties: ['openFile', 'multiSelections'], filters: VIDEOS }))
@@ -249,7 +262,7 @@ export function createCalls(options: {
     'discord:get': () => discord.connection(),
     'discord:connect': async () => {
       const connection = await discord.connect()
-      options.openWindow()
+      window.open()
       return connection
     },
     'discord:cancelConnect': () => discord.cancelConnect(),

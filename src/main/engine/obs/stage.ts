@@ -81,6 +81,8 @@ export class Stage {
   private look: StageLook = { showCursor: true, transition: 'cut', scale: 1 }
   private live: OsnScene | null = null
   private fade: OsnTransition | null = null
+  /** Off the air. The engine draws whatever is on the air for every picture, and captures displays and windows for it, even when nobody looks */
+  private resting = false
   private made = 0
 
   constructor(private readonly options: StageOptions) {
@@ -105,17 +107,40 @@ export class Stage {
     const { osn } = this.options
     this.live = scene
     if (this.look.transition !== 'fade') {
-      osn.Global.setOutputSource(SCENE_CHANNEL, scene.source)
+      this.putOnAir()
       this.fade?.clear()
       this.fade?.release()
       this.fade = null
       return
     }
-    if (this.fade && smoothly) return this.fade.start(FADE_MS, scene.source)
-    const fade = this.fade ?? osn.TransitionFactory.create('fade_transition', `fade ${++this.made}`)
-    fade.set(scene.source)
-    if (!this.fade) osn.Global.setOutputSource(SCENE_CHANNEL, fade)
-    this.fade = fade
+    if (this.fade && smoothly && !this.resting) return this.fade.start(FADE_MS, scene.source)
+    const isNew = !this.fade
+    this.fade ??= osn.TransitionFactory.create('fade_transition', `fade ${++this.made}`)
+    this.fade.set(scene.source)
+    if (isNew) this.putOnAir()
+  }
+
+  private putOnAir(): void {
+    if (this.resting || !this.live) return
+    this.options.osn.Global.setOutputSource(SCENE_CHANNEL, this.look.transition === 'fade' ? this.fade : this.live.source)
+  }
+
+  /** Stops drawing and capturing, but keeps everything ready. */
+  rest(): void {
+    if (this.resting) return
+    this.resting = true
+    this.stop()
+    this.options.osn.Global.setOutputSource(SCENE_CHANNEL, null)
+  }
+
+  /** Whether it was resting, so that the captures need a moment before they show something */
+  wake(): boolean {
+    if (!this.resting) return false
+    this.resting = false
+    this.putOnAir()
+    this.checkPictures()
+    this.followSizes()
+    return true
   }
 
   /* ---------- Scenes ---------- */
@@ -150,7 +175,7 @@ export class Stage {
    */
   private checkPictures(): void {
     clearTimeout(this.pictureCheck)
-    if (!this.unseen.size) return
+    if (!this.unseen.size || this.resting) return
     this.pictureCheck = setTimeout(() => {
       try {
         for (const input of this.unseen) {
@@ -310,6 +335,7 @@ export class Stage {
   /** Sources tell their size only once they have a picture, and a window can change it at any time. */
   private followSizes(): void {
     clearInterval(this.sizeCheck)
+    if (this.resting) return
     const watched = [...this.items.values()].filter(({ place }) => needsSize(place) && !place.stretch)
     if (!watched.length) return
     this.sizeCheck = setInterval(() => {

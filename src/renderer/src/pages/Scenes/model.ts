@@ -1,5 +1,6 @@
 // Changes to scenes and layers as plain functions: collection in, new collection out.
 import { PRIMARY_DISPLAY } from '@shared/constants'
+import { findWindow } from '@shared/scenes'
 import type { CaptureOptions, Layer, LayerEffects, LayerKind, LayerSource, Rect, Scene, SceneCollection, WindowOption } from '@shared/types'
 import { centred, coversStage, cropTo, keepOnStage, NO_CROP, resizeAround, squareCrop, STAGE, uncropped, type Crop } from './geometry'
 
@@ -40,7 +41,8 @@ function starterSources(starter: Starter, options: CaptureOptions | null): Layer
     case 'window': return [{ kind: 'window', windowId: starter.windowId }]
     case 'game': {
       const camera = options?.cameras[0]
-      return [options?.gameCapture ? { kind: 'game', windowId: null } : screen, ...(camera ? [{ kind: 'webcam', deviceId: camera.id } as const] : [])]
+      // Not a "game" layer, which reaches into the game: that is for people who know why they want it.
+      return [screen, ...(camera ? [{ kind: 'webcam', deviceId: camera.id } as const] : [])]
     }
     case 'break': return [{ kind: 'color', color: '#16161A' }, { kind: 'text', text: 'Be right back', color: '#FFFFFF', fontSize: 140 }]
     case 'empty': return []
@@ -89,7 +91,7 @@ export function removeScene(collection: SceneCollection, sceneId: string): Scene
   if (index < 0 || collection.scenes.length === 1) return collection
   const scenes = collection.scenes.toSpliced(index, 1)
   const next = scenes[Math.min(index, scenes.length - 1)]!
-  return { scenes, activeSceneId: collection.activeSceneId === sceneId ? next.id : collection.activeSceneId }
+  return { ...collection, scenes, activeSceneId: collection.activeSceneId === sceneId ? next.id : collection.activeSceneId }
 }
 
 export function moveScene(collection: SceneCollection, sceneId: string, to: number): SceneCollection {
@@ -120,7 +122,7 @@ export const moveLayer = (collection: SceneCollection, sceneId: string, layerId:
   withLayers(collection, sceneId, (layers) => moved(layers, layerId, to))
 
 /** Windows only knows an app by its file, such as "javaw". There the title nearly always says which app it is. */
-const appName = ({ id, app, title }: WindowOption): string => (/\.exe$/i.test(id) && title) || app
+export const appName = ({ id, app, title }: WindowOption): string => (/\.exe$/i.test(id) && title) || app
 /** "Safari: Start page" */
 export function windowLabel(window: WindowOption): string {
   const app = appName(window)
@@ -295,10 +297,10 @@ export function sourceProblem(source: LayerSource, options: CaptureOptions | nul
       return source.displayId === PRIMARY_DISPLAY || has(options.displays, source.displayId)
         ? null : 'That display is not connected. Connect it or choose another.'
     case 'window':
-      return has(options.windows, source.windowId) ? null : 'That window is closed. Open it and choose it again, or choose another.'
+      return findWindow(options.windows, source.windowId) ? null : 'That window is closed. Open it and choose it again, or choose another.'
     case 'game':
       if (!options.gameCapture) return 'Game layers only work on Windows. Use a screen or window layer here.'
-      return source.windowId === null || has(options.windows, source.windowId) ? null : 'That game is closed. Open it and choose it again, or choose another.'
+      return source.windowId === null || findWindow(options.windows, source.windowId) ? null : 'That game is closed. Open it and choose it again, or choose another.'
     case 'webcam':
       return has(options.cameras, source.deviceId) ? null : 'That camera is not connected. Plug it in or choose another.'
     default:

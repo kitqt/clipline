@@ -73,12 +73,17 @@ const WINDOWS_PLUGINS = 'obs-plugins/64bit'
 /**
  * The same parts on Windows, and also: sound effects from other companies, and files that only help the engine's own
  * developers. d3dcompiler_47.dll came with Chromium but stays, because the engine draws with it.
+ *
+ * obs-vulkan*.json stay out as well. OBS uses these two to have its recorder loaded into every game that uses Vulkan, even
+ * if only the screen is recorded. Started from its own folder the engine does not find them, but no game should ever notice
+ * this app by accident, least of all one with anti-cheat. The "Game" source works without them for DirectX and OpenGL.
  */
 const UNUSED_WINDOWS_ENGINE = [
   '**/*.{pdb,lib}', `${WINDOWS_PLUGINS}/*.{pak,dat,bin,json}`, `${WINDOWS_PLUGINS}/locales`,
   `${WINDOWS_PLUGINS}/{libcef,chrome_elf,libEGL,libGLESv2,vk_swiftshader,vulkan-1,dxcompiler,dxil}.dll`, `${WINDOWS_PLUGINS}/obs-browser*`,
   `${WINDOWS_PLUGINS}/{mediasoup-connector,obs-webrtc,obs-ndi,decklink,vlc-video,win-openvr,win-spout,Spout,SpoutDX,SpoutLibrary,obs-vst,rtmp-services}.dll`,
   `${WINDOWS_PLUGINS}/win-streamlabs-vst.exe`, 'datachannel.dll', 'openvr_api.dll', 'data/obs-plugins/win-dshow/obs-virtualcam-module*.dll',
+  'data/obs-plugins/win-capture/obs-vulkan*.json',
   'data/obs-plugins/{obs-browser,obs-webrtc,obs-ndi,decklink,vlc-video,win-openvr,win-spout,obs-vst,win-streamlabs-vst,rtmp-services}',
 ]
 const without = (unused) => ['**/*', ...unused.map((path) => `!obs-studio-node/${path}{,/**}`)]

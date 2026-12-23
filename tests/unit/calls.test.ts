@@ -23,9 +23,9 @@ function setUp() {
   }
   const uploads = { enqueue: vi.fn(), state: vi.fn(), pause: vi.fn(), cancel: vi.fn() }
   const actions = { clipOf: vi.fn(), shrinkAndUpload: vi.fn() }
-  const openWindow = vi.fn()
+  const window = { open: vi.fn(), current: vi.fn(), takePlace: vi.fn() }
   const library = { get: vi.fn((): Partial<Clip> | null => null) }
-  return { discord, uploads, actions, openWindow, library, calls: createCalls({ discord, uploads, actions, openWindow, library } as never) }
+  return { discord, uploads, actions, window, library, calls: createCalls({ discord, uploads, actions, window, library } as never) }
 }
 
 let app: ReturnType<typeof setUp>
@@ -34,10 +34,24 @@ beforeEach(() => {
   app = setUp()
 })
 
+it('takes pictures of screens and windows only where the app may look', async () => {
+  const thumbnails = vi.fn(async () => ({ d1: 'data:' }))
+  const take = async (screen: string, isFake = false) => {
+    const engine = { status: () => ({ isFake }), captureOptions: async () => ({ displays: [], windows: [] }) }
+    return createCalls({ engine, permissions: { get: () => ({ screen }) }, thumbnails, window: {}, actions: {} } as never)['engine:thumbnails']()
+  }
+  expect(await take('denied')).toEqual({})
+  expect(await take('not_asked')).toEqual({})
+  expect(await take('granted', true)).toEqual({})
+  expect(thumbnails).not.toHaveBeenCalled()
+  expect(await take('granted')).toEqual({ d1: 'data:' })
+  expect(await take('not_needed')).toEqual({ d1: 'data:' })
+})
+
 describe('Discord', () => {
   it('comes back to the app once the browser is done', async () => {
     expect(await app.calls['discord:connect']()).toBe(connection)
-    expect(app.openWindow).toHaveBeenCalledOnce()
+    expect(app.window.open).toHaveBeenCalledOnce()
   })
 
   it('asks for the servers and chooses one', async () => {

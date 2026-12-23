@@ -178,8 +178,8 @@ export function Popover({ label, anchor, align = 'start', onClose, children, ...
   )
 }
 
-/** Like useMenu, for a Popover. `content` receives a function that closes it. */
-export function usePopover(label: string, content: (close: () => void) => ReactNode, align?: 'start' | 'end') {
+/** Like useMenu, for a Popover. `content` receives a function that closes it. With `within`, it is as wide as that element around the button. */
+export function usePopover(label: string, content: (close: () => void) => ReactNode, align?: 'start' | 'end', within?: string) {
   const [anchor, setAnchor] = useState<Anchor | null>(null)
   const closedAt = useRef(0)
   const close = useCallback(() => {
@@ -189,8 +189,11 @@ export function usePopover(label: string, content: (close: () => void) => ReactN
   return {
     isOpen: anchor !== null,
     open: (event: MouseEvent): void => {
-      if (performance.now() - closedAt.current >= 250) setAnchor(anchorOf(event.currentTarget))
+      if (performance.now() - closedAt.current < 250) return
+      const button = anchorOf(event.currentTarget)
+      const around = within && event.currentTarget.closest(within)
+      setAnchor(around ? { ...button, left: anchorOf(around).left, right: anchorOf(around).right, top: button.top, bottom: button.bottom } : button)
     },
-    popover: anchor && <Popover label={label} anchor={anchor} align={align} onClose={close}>{content(close)}</Popover>,
+    popover: anchor && <Popover label={label} anchor={anchor} align={align} style={within ? { width: anchor.right - anchor.left } : undefined} onClose={close}>{content(close)}</Popover>,
   }
 }

@@ -25,6 +25,8 @@ const SAVE_MS = 150
 const SAME_EDIT_MS = 1000
 const MAX_STEPS = 200
 
+/** What is in clips: a scene, or something picked on the Capture page */
+const liveKey = ({ activeSceneId, quick }: SceneCollection): string => (quick ? JSON.stringify(quick) : activeSceneId)
 const sameScenes = (a: SceneCollection, b: SceneCollection): boolean => JSON.stringify(a.scenes) === JSON.stringify(b.scenes)
 
 export class SceneEditor {
@@ -35,14 +37,14 @@ export class SceneEditor {
   private listeners = new Set<() => void>()
   private timer: ReturnType<typeof setTimeout> | undefined
   private unsaved = false
-  /** The live scene as far as the main process knows */
-  private knownActive: string
-  /** Live scenes in calls that have not been answered yet; their echoes are ours */
+  /** What is live as far as the main process knows */
+  private knownLive: string
+  /** The same for calls that have not been answered yet; their echoes are ours */
   private inFlight: string[] = []
 
   constructor(collection: SceneCollection, private readonly transport: SceneTransport) {
     this.state = { collection, canUndo: false, canRedo: false }
-    this.knownActive = collection.activeSceneId
+    this.knownLive = liveKey(collection)
   }
 
   // Bound, because React calls these without the object.
@@ -59,7 +61,7 @@ export class SceneEditor {
       this.steps = []
       this.applied = 0
     }
-    this.knownActive = collection.activeSceneId
+    this.knownLive = liveKey(collection)
     this.show(collection)
   }
 
@@ -86,7 +88,7 @@ export class SceneEditor {
     const step = this.steps[this.applied - 1]
     if (!step) return
     this.applied--
-    this.show(step.before)
+    this.show({ ...step.before, quick: this.state.collection.quick })
     this.scheduleSave()
   }
 
@@ -94,26 +96,28 @@ export class SceneEditor {
     const step = this.steps[this.applied]
     if (!step) return
     this.applied++
-    this.show(step.after)
+    this.show({ ...step.after, quick: this.state.collection.quick })
     this.scheduleSave()
   }
 
   /** Makes a scene live. Not an edit, so it is not undone. */
   activate(sceneId: string): void {
     const { collection } = this.state
-    if (sceneId === collection.activeSceneId || !collection.scenes.some((scene) => scene.id === sceneId)) return
-    this.show({ ...collection, activeSceneId: sceneId })
+    if ((sceneId === collection.activeSceneId && !collection.quick) || !collection.scenes.some((scene) => scene.id === sceneId)) return
+    this.show({ ...collection, activeSceneId: sceneId, quick: null })
     if (this.unsaved) this.flush()
-    else void this.send(sceneId, () => this.transport.activate(sceneId))
+    else void this.send(() => this.transport.activate(sceneId))
   }
 
-  /** Handles scenes:changed. Edits are only made here, so the one thing to accept is a scene switched by its shortcut. */
-  receive({ activeSceneId }: SceneCollection): void {
-    if (activeSceneId === this.knownActive || this.inFlight.includes(activeSceneId)) return
+  /** Handles scenes:changed. Edits are only made here, so the one thing to accept is what is live, such as a scene switched by its shortcut. */
+  receive(news: SceneCollection): void {
+    const live = liveKey(news)
+    if (live === this.knownLive || this.inFlight.includes(live)) return
+    const { activeSceneId, quick } = news
     const { collection } = this.state
     if (!collection.scenes.some((scene) => scene.id === activeSceneId)) return
-    this.knownActive = activeSceneId
-    this.show({ ...collection, activeSceneId })
+    this.knownLive = live
+    this.show({ ...collection, activeSceneId, quick })
   }
 
   /** Saves right now if anything is waiting. Call when leaving the page. */
@@ -123,7 +127,7 @@ export class SceneEditor {
     if (!this.unsaved) return
     this.unsaved = false
     const { collection } = this.state
-    void this.send(collection.activeSceneId, async () => {
+    void this.send(async () => {
       const saved = await this.transport.save(collection)
       // Keep it for the next change or when leaving, whichever comes first.
       if (!saved) this.unsaved = true
@@ -137,11 +141,12 @@ export class SceneEditor {
     this.timer ??= setTimeout(() => this.flush(), SAVE_MS)
   }
 
-  private async send(activeSceneId: string, call: () => Promise<unknown>): Promise<void> {
-    this.knownActive = activeSceneId
-    this.inFlight.push(activeSceneId)
+  private async send(call: () => Promise<unknown>): Promise<void> {
+    const live = liveKey(this.state.collection)
+    this.knownLive = live
+    this.inFlight.push(live)
     await call()
-    this.inFlight.splice(this.inFlight.indexOf(activeSceneId), 1)
+    this.inFlight.splice(this.inFlight.indexOf(live), 1)
   }
 
   private show(collection: SceneCollection): void {

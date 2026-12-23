@@ -2,12 +2,14 @@
 // Main handles every InvokeMap channel in src/main/ipc.ts; the interface calls them through src/renderer/src/lib/api.ts.
 import type {
   AppInfo, AudioLevels, AudioSettings, CaptureOptions, Clip, ClipQuery, Collection, DiscordConnection, Edit, EngineStats, EngineStatus,
-  ExportOptions, HotkeyCheck, JobProgress, PageId, PermissionKind, Permissions, Rect, SceneCollection, Settings, SettingsBackup,
+  ExportOptions, HotkeyCheck, JobProgress, PageId, PermissionKind, Permissions, QuickSource, Rect, SceneCollection, Settings, SettingsBackup,
   StorageInfo, Toast, UploadsState,
 } from './types'
 
 export interface InvokeMap {
   'app:info': () => AppInfo
+  /** Where the window should begin when it was opened for something, such as a clip. Asked once the page listens to 'navigate' */
+  'app:firstPlace': () => EventMap['navigate'] | null
   /** Opens the folder with the log files */
   'app:openLogs': () => void
   /** Asks where to save one text file that helps to find a problem. Null when cancelled. It never contains anything secret */
@@ -52,10 +54,15 @@ export interface InvokeMap {
   'engine:setRecording': (on: boolean) => Clip | null
   'engine:captureOptions': () => CaptureOptions
 
+  /** Small pictures of the screens and windows in the capture options, as data URLs by their id. Some may be missing */
+  'engine:thumbnails': () => Record<string, string>
+
   'scenes:get': () => SceneCollection
   /** Replaces the whole collection and applies it to the engine */
   'scenes:save': (collection: SceneCollection) => SceneCollection
   'scenes:activate': (sceneId: string) => SceneCollection
+  /** Clips show just this from now on, whatever the scenes are */
+  'scenes:showSource': (source: QuickSource) => SceneCollection
   'scenes:chooseImage': () => string | null
   'audio:get': () => AudioSettings
   'audio:set': (audio: AudioSettings) => AudioSettings
@@ -175,13 +182,13 @@ export type EventChannel = keyof EventMap
 
 /** Runtime copies of the channel names, used by the preload script as an allowlist. */
 export const INVOKE_CHANNELS = [
-  'app:info', 'app:openLogs', 'app:saveReport',
+  'app:info', 'app:firstPlace', 'app:openLogs', 'app:saveReport',
   'settings:get', 'settings:defaults', 'settings:update', 'settings:backUp', 'settings:chooseFolder', 'settings:backups', 'settings:restore',
   'settings:exportFile', 'settings:importFile', 'hotkeys:check', 'hotkeys:pause',
   'permissions:get', 'permissions:request', 'permissions:openSystemSettings',
   'engine:status', 'engine:restart', 'engine:setClipping', 'engine:saveClip', 'engine:screenshot', 'engine:addMarker', 'engine:setRecording',
   'engine:captureOptions',
-  'scenes:get', 'scenes:save', 'scenes:activate', 'scenes:chooseImage', 'audio:get', 'audio:set',
+  'engine:thumbnails', 'scenes:get', 'scenes:save', 'scenes:activate', 'scenes:showSource', 'scenes:chooseImage', 'audio:get', 'audio:set',
   'preview:show', 'preview:hide',
   'library:list', 'library:rename', 'library:setFavourite', 'library:setMarkers', 'library:trash', 'library:undoTrash', 'library:showInFolder', 'library:openFolder',
   'library:openFile', 'library:copyFiles', 'library:dragFiles', 'library:import', 'library:rescan', 'library:locate', 'library:storage',

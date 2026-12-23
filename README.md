@@ -6,13 +6,15 @@ Something good just happened on your screen? Press a shortcut, and Clipline save
 - **Your own library.** Search, sort and filter clips, put them in collections, and work on many at once. They are normal video files in a normal folder. Deleting a clip also removes its file, after asking you, and can be undone.
 - **A simple editor.** Cut out parts, change the speed, the sound or the shape (for phones, for example), add text, and save the result as a new clip, a GIF or a sound file. The original is never changed.
 - **Discord, if you like.** Add the Clipline bot to a server once, and everyone there can post their clips to its clips channel. Send clips yourself, or let Clipline send every new clip. A switch on every page turns that off, or pauses it just for this session.
+- **You choose what it shows.** Your whole screen, one window or a scene: pick it from pictures on the **Capture** page, much like sharing your screen in Discord.
+- **Light on your PC.** Your graphics card's own video chip makes the clips. The live picture stops while you play, and what is not needed is switched off.
 - **More than one picture.** Put your screen, a game, a webcam, images and text together in scenes, with a sound mixer, green screen and noise suppression.
 - **As simple or as detailed as you want.** The usual settings are few and explained. Turn on **Advanced settings** for video codecs, quality, sound tracks, file names and more.
 - **Your colours.** Glacier is the standard look. Afterglow, Apex, Velvet and Original mint are under **Settings**, **Appearance & app**, with dark, black and light themes.
 
 There is no account, no advertising and no live streaming. Everything stays on your computer unless you post it.
 
-> **Clipline is still being built.** There is no finished release yet. It is being developed on a Mac with Apple Silicon. **The Windows version is untested so far.**
+> **Clipline is still being built.** There is no finished release yet. It is being developed on a Mac with Apple Silicon. **The Windows version has only been tried out briefly so far.**
 
 ## Install
 
@@ -56,11 +58,27 @@ Clipline installs only for you and does not need an administrator. The Microsoft
 Clipline guides you the first time you open it.
 
 1. **Mac only:** allow **Screen Recording** when macOS asks. You may have to close and reopen Clipline. After installing a new version, macOS can ask again.
-2. Choose what clips should show. The main display suits most people.
+2. Choose what clips should show. The main display suits most people. You can change it any time on the **Capture** page, under **Source**.
 3. Choose how much each clip keeps. 30 seconds is a good start.
 4. Press the shortcut: **Control + Command + C** on a Mac, **Ctrl + F10** on Windows. You can change it in Settings.
 
 You hear a sound, and the clip appears in your library. Closing the window does not stop clipping: look for the Clipline icon at the top of the screen on a Mac, or near the clock on Windows, perhaps under the small arrow. To stop completely, click it (on Windows with the right mouse button) and choose **Quit Clipline**.
+
+### If your PC struggles
+
+Most of the work is done by the video chip of your graphics card, so clipping should barely touch your game. If it does:
+
+- Choose **Fits Discord** in **Settings**, **Quality**, and a lower smoothness, such as 30 pictures per second.
+- Keep **Pause the live picture while you play** on. It is under **Settings**, **Quality**, together with **Effort**, where **Fastest** takes the least from the graphics card.
+- Close the Clipline window. Clipping goes on without it.
+
+In Task Manager, the GPU figure of an app is that of its busiest part, often the video chip that games do not use. To see the whole picture, open **Performance**, then **GPU**.
+
+### Games with anti-cheat
+
+With a screen or a window as its source, Clipline puts nothing into your game. It uses the picture that Windows itself offers for screen capture, and ordinary shortcuts. No clipping app can promise how every anti-cheat behaves, but this is the careful way, and it is the standard.
+
+The one exception is the **Game** layer in **Scenes**. It uses OBS Studio's game capture, which does load a part of OBS into the game. Some games block that. Leave it out if you play games with anti-cheat, and choose the screen instead.
 
 ### If something does not work on Windows
 

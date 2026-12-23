@@ -208,6 +208,7 @@ export function createEngineService(options: {
   let run = createRun()
   let crashTimes: number[] = []
   let closing: Promise<void> | null = null
+  let closedForGood = false
   /** What the person asked for, which a crash does not change */
   let wantClipping = false
   let previewWanted: Preview | null = null
@@ -463,7 +464,7 @@ export function createEngineService(options: {
   /** Starts the engine and puts back clipping and the preview. Tries again after a crash until there were too many. */
   async function bringUp(): Promise<void> {
     for (;;) {
-      if (closing) throw new AppError('engine_closing', MESSAGES.closing)
+      if (closing || closedForGood) throw new AppError('engine_closing', MESSAGES.closing)
       const notice = recordingLost ? MESSAGES.recordingLost : null
       phase = 'starting'
       run = createRun()
@@ -760,7 +761,11 @@ export function createEngineService(options: {
         await takeDown()
         return begin()
       }),
-    shutdown: () => (closing ??= shutDownWithinLimit().finally(() => (closing = null))),
+    shutdown({ forGood = false } = {}) {
+      // While the app quits, its window may still ask for something that would otherwise start the engine once more.
+      closedForGood ||= forGood
+      return (closing ??= shutDownWithinLimit().finally(() => (closing = null)))
+    },
     setClipping: (on) => enqueue(() => setClipping(on)),
     saveClip: ({ startFresh = false } = {}) => enqueue(() => saveClip(startFresh)),
     setRecording: (on) => enqueue(() => setRecording(on)),

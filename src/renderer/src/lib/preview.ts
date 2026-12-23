@@ -18,7 +18,8 @@ export function previewArea(stage: Rect, view: Rect): Rect | null {
 const viewOf = (element: HTMLElement): Rect => (element.closest('main') ?? document.documentElement).getBoundingClientRect()
 
 /**
- * Keeps the engine's live picture exactly over an element while `show` is true and nothing floats over it.
+ * Keeps the engine's live picture exactly over an element while `show` is true and nothing floats over it. Drawing it
+ * takes from the graphics card what a game could use, so callers also ask useAway.
  * `data-live` marks the element meanwhile, so that hints can stay clear of it.
  */
 export function usePreview(target: RefObject<HTMLElement | null>, show: boolean, onFail: () => void): void {
@@ -32,6 +33,7 @@ export function usePreview(target: RefObject<HTMLElement | null>, show: boolean,
     let timer: ReturnType<typeof setTimeout> | undefined
     const update = (): void => {
       timer = undefined
+      if (document.visibilityState !== 'visible') return
       const area = previewArea(element.getBoundingClientRect(), viewOf(element))
       // The same place takes other pixels on a display with another scale.
       const wanted = JSON.stringify([area, devicePixelRatio])
@@ -42,11 +44,15 @@ export function usePreview(target: RefObject<HTMLElement | null>, show: boolean,
       sent.catch(() => fail.current())
     }
     const schedule = (): void => void (timer ??= setTimeout(update, 60))
-    // The main process takes the picture away while the window is hidden or minimised.
     const comeBack = (): void => {
-      if (document.visibilityState !== 'visible') return
       last = undefined
       schedule()
+    }
+    // Closed, minimised, or completely behind another window
+    const onVisibility = (): void => {
+      if (document.visibilityState === 'visible') return comeBack()
+      element.removeAttribute('data-live')
+      call('preview:hide').catch(() => undefined)
     }
     // The stage can move without changing size, but not without something around it changing size.
     const observer = new ResizeObserver(schedule)
@@ -54,7 +60,7 @@ export function usePreview(target: RefObject<HTMLElement | null>, show: boolean,
     window.addEventListener('resize', schedule)
     document.addEventListener('scroll', schedule, { capture: true, passive: true })
     window.addEventListener('focus', comeBack)
-    document.addEventListener('visibilitychange', comeBack)
+    document.addEventListener('visibilitychange', onVisibility)
     update()
     return () => {
       clearTimeout(timer)
@@ -63,7 +69,7 @@ export function usePreview(target: RefObject<HTMLElement | null>, show: boolean,
       window.removeEventListener('resize', schedule)
       document.removeEventListener('scroll', schedule, { capture: true })
       window.removeEventListener('focus', comeBack)
-      document.removeEventListener('visibilitychange', comeBack)
+      document.removeEventListener('visibilitychange', onVisibility)
       call('preview:hide').catch(() => undefined)
     }
   }, [target, show, covered])

@@ -846,4 +846,13 @@ describe('shutdown', () => {
     expect(adapter.calls).not.toContain('start')
     expect(await finish(service.start())).toMatchObject({ state: 'ready', clipping: false })
   })
+
+  it('is final when the app quits, whatever the window still asks for', async () => {
+    const { service, adapter } = await clipping()
+    await finish(service.shutdown({ forGood: true }))
+    await expect(finish(service.start())).rejects.toEqual(code('engine_closing'))
+    await expect(finish(service.restart())).rejects.toEqual(code('engine_closing'))
+    expect(adapter.calls).not.toContain('start')
+    expect(service.status().state).toBe('stopped')
+  })
 })

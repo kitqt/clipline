@@ -22,7 +22,6 @@
 .shell .bar .split .split-more {width:30px}
 .shell .bar .split .split-more svg {width:13px;height:13px}
 .shell .bar .split .btn:first-child {padding-inline:16px;gap:9px;font-weight:650}
-.shell .bar .split .keycaps {display:none}
 .bar-line,.foot-line {width:1px;height:20px;background:var(--edge);margin:0 8px;flex:none}
 .shell .bar-uploads[data-state] {background:transparent;box-shadow:none;gap:9px}
 .shell .bar-uploads[data-state='on'] {color:var(--ink-soft)}
@@ -54,35 +53,20 @@ body .clip-title {font-size:14px;line-height:20px;font-weight:560;letter-spacing
 body .clip-duration{font-size:11.5px;bottom:8px;right:8px;line-height:21px;padding-inline:6px;border-radius:5px;font-weight:580}
 body .clip-picture img {transition:transform 210ms ease}
 :is(.home-tile-open,.lib-tile):hover .clip-picture img {transform:scale(1.035)}
-@media(max-width:1330px){
- .rail{gap:0}.rail button{padding-inline:10px}
- .shell .bar {gap:5px}
- .bar .brand{margin-right:14px}
- .shell .bar .bar-uploads {padding-inline:6px}
- .bar[data-recording] .bar-uploads span{display:none}
-}
-@media(max-width:1220px){
- .rail button{padding-inline:9px;font-size:13px;gap:6px}
- .bar-line{margin:0 3px}
- .bar .brand {margin-right:8px}
- .bar .btn:not([data-tone='primary']) .keycaps {display:none}
- .shell .bar .btn:not([data-icon-only]) {padding-inline:10px}
- .shell .bar .split .btn:first-child{padding-inline:11px}
-}
-@media(max-width:1140px) {
- .bar .brand span{display:none}
- .bar[data-recording] .rail button:not([aria-current]) span {display:none}
- .shell .foot{gap:1px}
-}
-@media(max-width:1040px){
- .rail button{padding-inline:10px}
- .rail button:not([aria-current]) span{display:none}
- .bar .bar-uploads span {font-size:12px}
- .shell .bar .btn:not([data-icon-only]){padding-inline:8px}
-}
-@media(max-width:980px){
- .shell .bar[data-recording] .bar-uploads span{display:none}
-}
+/* What gives way in the top bar as it fills up (see shell/useFit.ts): first the shortcuts, then words that an icon can
+   stand for, then the air in between. Never the names of the pages. */
+.bar:not([data-tight='0']) .keycaps {display:none}
+.bar:not([data-tight='0'],[data-tight='1']) .brand span {display:none}
+.bar:is([data-tight='3'],[data-tight='4'],[data-tight='5']) .bar-uploads span {font-size:0;line-height:0}
+.shell .bar:is([data-tight='3'],[data-tight='4'],[data-tight='5']) .bar-uploads[data-state] {gap:0;padding-inline:8px}
+.shell .bar:is([data-tight='3'],[data-tight='4'],[data-tight='5']) .bar-uploads .caret {margin-left:7px}
+.shell .bar:is([data-tight='4'],[data-tight='5']) {gap:4px}
+.bar:is([data-tight='4'],[data-tight='5']) .brand {margin-right:6px}
+.bar:is([data-tight='4'],[data-tight='5']) .rail {gap:0}
+.bar:is([data-tight='4'],[data-tight='5']) .rail button {padding-inline:8px;font-size:13px;gap:6px}
+.bar:is([data-tight='4'],[data-tight='5']) .bar-line {margin:0 2px}
+.shell .bar:is([data-tight='4'],[data-tight='5']) .btn:not([data-icon-only],.split-more) {padding-inline:10px}
+.shell .bar[data-tight='5'] :is(.bar-record,.bar-mark) {gap:0;font-size:0}
 /* Windows contrast themes replace every colour and drop shadows and fills. Whatever was only a fill gets a line or the
    theme's own selection colour; what is drawn on a picture keeps its colours. */
 @media (forced-colors: active) {
@@ -139,47 +123,14 @@ body .clip-picture img {transition:transform 210ms ease}
 }
 .lib-toolbar .search input,.set-index .search input{height:34px}
 [data-platform=win32] main.page {overflow-x:hidden}
-@media (max-width:1140px){
-  .bar .rail button span {font-size:13px}
-}
-@media (max-width:1225px){
-  [data-platform=win32] .bar .brand span {display:none}
-  [data-platform=win32] .rail button:not([aria-current]) span {display:none}
-}
-@media (max-width:1030px){
-  [data-platform=win32] .bar .bar-uploads span {display:none}
-}
 @media (max-width:1150px){
-  .shell .foot{font-size:11px}
+  .shell .foot{font-size:11px;gap:1px}
   .foot .bar-scene {max-width:66px}
 }
 @media (min-width:1121px) {
  .home-panel .home-fact,.home-fact .btn,.home-in h3,.home-fact h3 {font-size:14px}
 }
 
-/* Leave Windows caption controls clear when Start recording expands to Stop and Mark. */
-@media(max-width:1550px) {
- [data-platform=win32] .bar[data-recording] .keycaps {display:none}
- [data-platform=win32] .bar[data-recording] .bar-uploads span {display:none}
- [data-platform=win32] .bar[data-recording] .bar-uploads[data-state=on]::after, .bar-uploads[data-state=paused]::after {content:'';width:6px;height:6px;border-radius:50%;background:var(--good)}
- .bar-uploads[data-state=paused]::after{background:var(--warn)}
-}
-@media(max-width:1400px) {
- [data-platform=win32] .bar .brand span {display:none}
- [data-platform=win32] .rail {gap:0}
- [data-platform=win32] .bar {gap:5px}
- [data-platform=win32] .rail button {padding-inline:9px}
-}
-@media(max-width:1280px){
- [data-platform=win32] .rail button:not([aria-current]) span {display:none}
-}
-@media(max-width:1490px) {
- .bar[data-recording] .keycaps {display:none}
- .bar[data-recording] .bar-uploads span{display:none}
- .bar[data-recording] .bar-uploads[data-state=on]::after {content:'';width:6px;height:6px;border-radius:50%;background:var(--good)}
-}
-.rail button[aria-label] {min-width:38px}
-body .bar .bar-uploads[data-state=paused]::after{display:none}
 :root[data-theme=light] :is(.lib-facts,.home-tile) .lib-sign[data-tone=good] svg {color:#4856bb}
 /* On its own pale wash the light accent is just too faint for small text. */
 :root[data-theme='light'] :is(.lib-place, .lib-place small, .set-index nav button):is([aria-current], [aria-current] *) {

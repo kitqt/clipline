@@ -39,13 +39,13 @@ describe('tray', () => {
   it.each<[Platform]>([['darwin'], ['win32']])('has a different icon file for every state on %s', (platform) => {
     const { tray, seen } = setup(platform)
     const files = new Set<string>()
-    for (const clipping of [true, false]) for (const recording of [true, false]) for (const autoUpload of [true, false]) {
-      tray.update(state({ clipping, recording, autoUpload }))
+    for (const clipping of [true, false]) for (const recording of [true, false]) {
+      tray.update(state({ clipping, recording }))
       expect(existsSync(seen.image), seen.image).toBe(true)
       if (platform === 'darwin') expect(existsSync(seen.image.replace('.png', '@2x.png'))).toBe(true)
       files.add(seen.image)
     }
-    expect(files.size).toBe(6)
+    expect(files.size).toBe(3)
   })
 
   it('is sharp on Windows at every usual display scale, from 100% to 200%', () => {

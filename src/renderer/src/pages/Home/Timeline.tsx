@@ -41,14 +41,15 @@ function useSaved(newest: string | undefined): { id: string | null; fresh: boole
 
 /** Seconds held so far. Counts only while there is something left to fill. */
 function useHeld(lengthSec: number, startedAt: number | null): number {
-  const [now, setNow] = useState(Date.now)
+  const [counted, setNow] = useState(Date.now)
+  // The last count can be from before this buffer began.
+  const now = Math.max(counted, startedAt ?? 0)
   const filling = startedAt !== null && now - startedAt < lengthSec * 1000
   useEffect(() => {
-    if (startedAt === null) return
-    setNow(Date.now())
-    if (!filling) return
-    const timer = setInterval(() => setNow(Date.now()), 250)
-    return () => clearInterval(timer)
-  }, [startedAt, filling])
+    if (startedAt === null || !filling) return
+    // Once a second and on the second. Drawn more smoothly, this bar alone would keep the graphics card awake for minutes.
+    const timer = setTimeout(() => setNow(Date.now()), 1000 - ((Date.now() - startedAt) % 1000))
+    return () => clearTimeout(timer)
+  }, [startedAt, filling, now])
   return startedAt === null ? 0 : Math.min(lengthSec, Math.max(0, (now - startedAt) / 1000))
 }

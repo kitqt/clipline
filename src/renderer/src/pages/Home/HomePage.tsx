@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Info, Warning } from '@phosphor-icons/react'
+import { shownScene } from '@shared/scenes'
 import type { CaptureWarning } from '@shared/types'
 import { Button } from '@/components/ui'
 import { useCapture } from '@/components/useCapture'
@@ -15,7 +16,7 @@ import './home.css'
 export function HomePage() {
   const capture = useCapture()
   const scenes = useScenes()
-  const scene = scenes?.scenes.find(({ id }) => id === scenes.activeSceneId)
+  const scene = scenes ? shownScene(scenes) : undefined
   const picture = usePicture(scene, capture.screen.blocked)
   return (
     <div className="home">
@@ -23,8 +24,8 @@ export function HomePage() {
       <div className="home-top">
         <LiveView picture={picture} scene={scene} capture={capture} />
         <div className="home-side">
-          <Facts scene={scene} />
-          <InClips scene={scene} picture={picture} />
+          <Facts scenes={scenes} />
+          <InClips scene={scene} quick={!!scenes?.quick} picture={picture} />
           <Destination />
         </div>
       </div>

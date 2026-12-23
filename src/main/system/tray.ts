@@ -74,9 +74,9 @@ export function createTray(options: {
 
 const uploading = (state: TrayState): boolean => state.autoUpload && state.discordConnected && !state.uploadsPaused
 
-/** File names come from scripts/make-tray-icons.mjs. macOS recolours any image whose name ends in "Template". */
-function iconFile(state: TrayState, platform: Platform): string {
-  const name = `${state.recording ? 'recording' : state.clipping ? 'clipping' : 'idle'}${uploading(state) ? '-upload' : ''}`
+/** Drawn by scripts/make-app-icon.cjs. macOS recolours any image whose name ends in "Template". */
+function iconFile({ recording, clipping }: TrayState, platform: Platform): string {
+  const name = recording ? 'recording' : clipping ? 'clipping' : 'idle'
   return platform === 'darwin' ? `${name}Template.png` : `${name}.ico`
 }
 

@@ -1,15 +1,15 @@
 // The large picture of what is being recorded. Whatever stops it from working is said in its place, with the one button that helps.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { CircleNotch, Eye, EyeSlash, Flask, Power, Stack, WarningOctagon, type Icon } from '@phosphor-icons/react'
+import { CircleNotch, Eye, EyeSlash, Flask, PauseCircle, Power, Stack, WarningOctagon, type Icon } from '@phosphor-icons/react'
 import type { Scene } from '@shared/types'
 import { Button, IconButton } from '@/components/ui'
 import type { useCapture } from '@/components/useCapture'
 import { call } from '@/lib/api'
+import { useAway } from '@/lib/away'
 import { usePreview } from '@/lib/preview'
 import { useApp } from '@/lib/store'
 import { lastWords, viewOf, type View } from './home'
 import { SceneMap } from './SceneMap'
-import { SceneChoice } from '@/shell/CommandBar'
 import { Timeline } from './Timeline'
 
 const HIDDEN_KEY = 'home.pictureHidden'
@@ -27,9 +27,10 @@ export function usePicture(scene: Scene | undefined, blocked: boolean): Picture 
   const { engine } = useApp()
   const [hidden, setHidden] = useState(() => localStorage.getItem(HIDDEN_KEY) === '1')
   const [failed, setFailed] = useState(false)
+  const away = useAway()
   useEffect(() => setFailed(false), [engine.state])
   return {
-    view: viewOf(engine, { blocked, scene, hidden, failed }),
+    view: viewOf(engine, { blocked, scene, hidden, failed, away }),
     hidden,
     hide: (next) => {
       localStorage.setItem(HIDDEN_KEY, next ? '1' : '0')
@@ -51,9 +52,8 @@ export function LiveView({ picture, scene, capture }: { picture: Picture; scene:
         <h1>{engine.recording ? 'Recording' : 'Live preview'}</h1>
         {live && <i data-recording={engine.recording || undefined} />}
         <span className="bar-space" />
-        <SceneChoice />
         <IconButton label={picture.hidden ? 'Show preview' : 'Hide preview to save power'} aria-pressed={picture.hidden}
-          disabled={!live && !picture.hidden} icon={picture.hidden ? <EyeSlash /> : <Eye />} onClick={() => picture.hide(!picture.hidden)} />
+          disabled={!live && !picture.hidden && picture.view !== 'paused'} icon={picture.hidden ? <EyeSlash /> : <Eye />} onClick={() => picture.hide(!picture.hidden)} />
       </header>
       <div className="home-well">
         <div className="home-stage" ref={stage} data-view={picture.view}>
@@ -128,6 +128,12 @@ function Instead({ picture: { view, hide, retry }, capture }: { picture: Picture
       return (
         <Message Sign={EyeSlash} title="The live picture could not be shown" action={<Button onClick={retry}>Try again</Button>}>
           Everything else still works, and clips are saved as usual.
+        </Message>
+      )
+    case 'paused':
+      return (
+        <Message Sign={PauseCircle} title="The live picture is paused">
+          It takes a break while you use another app, so your game has more to work with. Clips are saved as usual.
         </Message>
       )
     case 'live':

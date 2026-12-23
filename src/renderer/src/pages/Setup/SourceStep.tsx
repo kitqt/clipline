@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react'
-import { AppWindow, GameController, Monitor } from '@phosphor-icons/react'
+import { AppWindow, Monitor } from '@phosphor-icons/react'
 import type { SceneCollection, WindowOption } from '@shared/types'
 import { Select } from '@/components/ui'
 import { call } from '@/lib/api'
 import { useCaptureOptions, useScenes } from '@/lib/live'
+import { useAway } from '@/lib/away'
 import { usePreview } from '@/lib/preview'
 import { useApp } from '@/lib/store'
 import { allowed, type PermissionAccess } from '@/lib/usePermissions'
@@ -13,7 +14,7 @@ import { captureSource, MAIN_DISPLAY, withCaptureSource, type CaptureSource } fr
 import { Options, type Option } from './Options'
 import { Step, type StepNav } from './Step'
 
-type Pick = 'main' | 'window' | 'game' | `display:${string}`
+type Pick = 'main' | 'window' | `display:${string}`
 
 export function SourceStep({ nav, access }: { nav: StepNav; access: PermissionAccess }) {
   const scenes = useScenes()
@@ -40,11 +41,10 @@ function Picture({ scenes }: { scenes: SceneCollection | null }) {
   const main = displays.find((display) => display.primary)
 
   const save = (next: CaptureSource, name: string): void =>
-    void attempt(async () => call('scenes:save', withCaptureSource(await call('scenes:get'), next, name)))
+    void attempt(async () => call('scenes:save', { ...withCaptureSource(await call('scenes:get'), next, name), quick: null }))
   const saveWindow = ({ id, title, app }: WindowOption): void => save({ kind: 'window', windowId: id }, title || app)
   const choose = (pick: Pick): void => {
     if (pick === 'main') save(MAIN_DISPLAY, 'Whole screen')
-    else if (pick === 'game') save({ kind: 'game', windowId: null }, 'Full-screen game')
     else if (pick === 'window') saveWindow(windows[0]!)
     else {
       const display = displays.find(({ id }) => pick === `display:${id}`)!
@@ -56,7 +56,6 @@ function Picture({ scenes }: { scenes: SceneCollection | null }) {
     { value: 'main', Sign: Monitor, title: 'Main display', hint: main ? `${main.name}, with every app and game on it` : 'Every app and game on it' },
     ...displays.filter((display) => !display.primary).map((display): Option<Pick> => ({ value: `display:${display.id}`, Sign: Monitor, title: display.name, hint: 'Everything on this display' })),
   ]
-  if (options?.gameCapture) choices.push({ value: 'game', Sign: GameController, title: 'Whichever game is full screen', hint: 'Only the game, never your desktop or messages' })
   if (options) {
     const chosen = source?.kind === 'window' ? source.windowId : null
     const open = windows.some(({ id }) => id === chosen)
@@ -74,8 +73,9 @@ function Picture({ scenes }: { scenes: SceneCollection | null }) {
   return <Options<Pick> label="What clips show" value={source && pickOf(source, main?.id)} options={choices} onChange={choose} />
 }
 
-function pickOf(source: CaptureSource, mainId: string | undefined): Pick {
-  if (source.kind !== 'display') return source.kind
+function pickOf(source: CaptureSource, mainId: string | undefined): Pick | null {
+  if (source.kind === 'game') return null
+  if (source.kind === 'window') return 'window'
   const isMain = MAIN_DISPLAY.kind === 'display' && source.displayId === MAIN_DISPLAY.displayId
   return isMain || source.displayId === mainId ? 'main' : `display:${source.displayId}`
 }
@@ -85,8 +85,9 @@ function Look({ scenes, mayLook }: { scenes: SceneCollection | null; mayLook: bo
   const { engine } = useApp()
   const stage = useRef<HTMLDivElement>(null)
   const [failed, setFailed] = useState(false)
+  const away = useAway()
   const live = engine.state === 'ready' && !engine.isFake && mayLook && !failed
-  usePreview(stage, live, () => setFailed(true))
+  usePreview(stage, live && !away, () => setFailed(true))
   const scene = scenes?.scenes.find(({ id }) => id === scenes.activeSceneId)
   return (
     <figure className="setup-look">

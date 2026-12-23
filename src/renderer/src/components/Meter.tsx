@@ -23,6 +23,7 @@ export function Meter({ channel }: { channel: keyof AudioLevels }) {
         peak = fill
         peakAt = now
       }
+      // Fifteen steps a second look smooth enough, and between them nothing has to be drawn.
       if (cover.current) cover.current.style.transform = `scaleX(${1 - level})`
       if (hold.current) hold.current.style.left = `${peak * 100}%`
     })

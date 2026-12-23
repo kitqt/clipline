@@ -2,7 +2,7 @@
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { UNDO_MS } from '@shared/constants'
 import { openServers } from '@shared/discord'
-import type { SettingsPatch } from '@shared/ipc'
+import type { EventMap, SettingsPatch } from '@shared/ipc'
 import type { AppInfo, Clip, Collection, DiscordConnection, EngineStatus, PageId, Settings, Toast, ToastAction, UploadsState } from '@shared/types'
 import { call, on } from './api'
 import { likelyServer, sureServer } from './servers'
@@ -193,6 +193,7 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
   )
 
   useEffect(() => {
+    const visit = ({ page: target, clipId }: EventMap['navigate']): void => (clipId ? openClip(clipId) : setPage(target))
     // Subscribe before fetching so nothing is missed in between.
     const stops = [
       on('settings:changed', setSettings),
@@ -209,8 +210,9 @@ export function AppProvider({ children, fallback }: { children: ReactNode; fallb
       ),
       on('library:removed', ({ id }) => setClips((all) => all.filter((c) => c.id !== id))),
       on('toast', toast),
-      on('navigate', ({ page: target, clipId }) => (clipId ? openClip(clipId) : setPage(target))),
+      on('navigate', visit),
     ]
+    void call('app:firstPlace').then((place) => place && visit(place))
     void call('app:info').then(setInfo)
     void call('settings:get').then(setSettings)
     void call('settings:defaults').then(setDefaults)

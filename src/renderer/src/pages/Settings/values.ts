@@ -121,7 +121,7 @@ const SAY: Say = {
   'hotkeys.screenshot': keysInWords, 'hotkeys.toggleClipping': keysInWords, 'hotkeys.toggleMic': keysInWords, 'hotkeys.toggleAutoUpload': keysInWords,
   theme: (theme) => (theme === 'system' ? 'Like the computer' : capital(theme)),
   accent: (accent) => accent === 'green' ? 'Original mint' : capital(accent),
-  previewOnHover: onOff, launchAtLogin: onOff, closeToTray: onOff,
+  previewOnHover: onOff, pausePreview: onOff, launchAtLogin: onOff, closeToTray: onOff,
   'audio.system.deviceId': device,
   'audio.system.volume': percent,
   'audio.system.muted': (muted) => onOff(!muted),

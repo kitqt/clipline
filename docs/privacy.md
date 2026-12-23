@@ -41,6 +41,8 @@ Clipline records with an engine made by OBS Studio and Streamlabs. On its own, t
 
 While clipping is on, only the last moments are held and older ones are thrown away all the time. A video file is written only when you save a clip or make a recording.
 
+While the list of sources is open on the **Capture** page, it shows small pictures of your screens and open windows. They are not saved and never leave the app.
+
 Clipline notes which program was in front when you saved a clip, so that you can sort clips by game. A new clip's title starts with that name, and the title is posted along with the clip when you send it to Discord. If you do not want that, rename the clip first, or change **Message with each clip** in **Settings**, **Discord**. The name can also be in the file name if you choose so in Settings. It goes nowhere else.
 
 If you choose to record the sound of certain programs only, Clipline on a Mac also looks every two seconds at which programs are running, to notice when a chosen one starts to play. It does not keep that list.

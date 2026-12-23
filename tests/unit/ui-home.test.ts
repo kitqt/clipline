@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { defaultSettings } from '@shared/defaults'
 import type { CaptureOptions, DiscordConnection, DiscordServer, EngineStatus, Layer, LayerSource, Permissions, Scene } from '@shared/types'
 import {
-  columnsIn, describeLength, lastWords, layerProblem, lengthChoices, lengthHint, memoryWords, postingOf, sizeWords, storageWords, viewOf,
+  columnsIn, describeLength, firstWindows, isShown, lastWords, layerProblem, lengthChoices, lengthHint, memoryWords, postingOf, sizeWords, storageWords, viewOf,
 } from '@/pages/Home/home'
 import { resume, stepsFor } from '@/pages/Setup/steps'
+import { forRecorder, shownScene } from '@shared/scenes'
 
 const settings = defaultSettings('darwin', '/clips')
 const layer = (source: LayerSource, visible = true): Layer => ({
@@ -15,7 +16,7 @@ const screen = layer({ kind: 'display', displayId: 'primary' })
 
 describe('what stands in place of the live picture', () => {
   const running = { state: 'ready', clipping: true, recording: false, isFake: false } as const
-  const calm = { blocked: false, scene: scene(screen), hidden: false, failed: false }
+  const calm = { blocked: false, scene: scene(screen), hidden: false, failed: false, away: false }
   const view = (engine: Partial<EngineStatus>, rest: Partial<typeof calm> = {}) => viewOf({ ...running, ...engine }, { ...calm, ...rest })
 
   it('shows the picture while something is recorded', () => {
@@ -31,8 +32,45 @@ describe('what stands in place of the live picture', () => {
     expect(view({ clipping: false }, { hidden: true, failed: true })).toBe('off')
     expect(view({}, { scene: scene(layer(screen.source, false)), hidden: true })).toBe('empty')
     expect(view({}, { hidden: true, failed: true })).toBe('hidden')
-    expect(view({}, { failed: true })).toBe('failed')
+    expect(view({}, { failed: true, away: true })).toBe('failed')
     expect(view({ isFake: true })).toBe('test')
+  })
+
+  it('pauses while another app is in front, unless there is something more important to say', () => {
+    expect(view({}, { away: true })).toBe('paused')
+    expect(view({}, { away: true, hidden: true })).toBe('hidden')
+    expect(view({ clipping: false }, { away: true })).toBe('off')
+  })
+})
+
+describe('choosing what clips show', () => {
+  const display = (id: string, primary: boolean) => ({ id, name: id, width: 1, height: 1, primary })
+  it('marks the screen that is shown, also when it is only known as the main one', () => {
+    const quick = (displayId: string) => ({ name: 'x', source: { kind: 'display', displayId } }) as const
+    expect([display('a', true), display('b', false)].map((item) => isShown(quick('primary'), item))).toEqual([true, false])
+    expect([display('a', true), display('b', false)].map((item) => isShown(quick('b'), item))).toEqual([false, true])
+    expect(isShown({ name: 'x', source: { kind: 'window', windowId: 'a' } }, display('a', true))).toBe(false)
+    expect(isShown(null, display('a', true))).toBe(false)
+  })
+
+  it('starts with a few windows, among them the chosen one', () => {
+    const windows = Array.from({ length: 9 }, (_, index) => ({ id: `w${index}`, title: '', app: '' }))
+    const first = (chosen?: number) => firstWindows(windows, chosen === undefined ? undefined : windows[chosen]).map(({ id }) => id)
+    expect(first()).toEqual(['w0', 'w1', 'w2', 'w3', 'w4', 'w5'])
+    expect(first(2)).toEqual(first())
+    expect(first(8)).toEqual(['w8', 'w0', 'w1', 'w2', 'w3', 'w4'])
+    expect(firstWindows([])).toEqual([])
+  })
+
+  it('gives the recorder a scene of its own for it, and leaves the others alone', () => {
+    const scenes = { scenes: [scene(screen)], activeSceneId: 's' }
+    expect(shownScene(scenes)).toBe(scenes.scenes[0])
+    expect(forRecorder({ ...scenes, quick: null })).toEqual(scenes)
+    const quick = { name: 'Chat', source: { kind: 'window', windowId: 'w1' } } as const
+    const given = forRecorder({ ...scenes, quick })
+    expect(given.scenes[0]).toBe(scenes.scenes[0])
+    expect(given.scenes.find(({ id }) => id === given.activeSceneId)).toEqual(shownScene({ ...scenes, quick }))
+    expect(shownScene({ ...scenes, quick })).toMatchObject({ name: 'Chat', layers: [{ source: quick.source, rect: { x: 0, y: 0, width: 1920, height: 1080 }, visible: true }] })
   })
 })
 

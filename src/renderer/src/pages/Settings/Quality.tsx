@@ -1,10 +1,11 @@
 import { estimateBytes } from '@shared/bitrate'
 import { DISCORD_LIMIT_BYTES, VIDEO_KBPS } from '@shared/constants'
 import type { QualityMode, RateControl, VideoCodec, VideoSettings } from '@shared/types'
-import { Segmented, Select, Slider } from '@/components/ui'
+import { Segmented, Select, Slider, Switch } from '@/components/ui'
 import { formatSize, lengthInWords } from '@/lib/format'
 import { useQuality } from '@/lib/live'
 import { useApp } from '@/lib/store'
+import { entryOf, say } from './catalog'
 import { Choices, type Choice } from './Choices'
 import { useData, useDraft } from './data'
 import { Facts, NumberField, Panel, Setting } from './parts'
@@ -183,6 +184,15 @@ function Encoder() {
   )
 }
 
+function PausePreview() {
+  const { about, now: { settings }, change } = useData()
+  return (
+    <Setting id="pausePreview">
+      <Switch label={say(entryOf('pausePreview').title, about)} checked={settings.pausePreview} onChange={(on) => change({ pausePreview: on })} />
+    </Setting>
+  )
+}
+
 function Effort() {
   const { now: { settings }, change } = useData()
   return (
@@ -211,7 +221,7 @@ function AudioRate() {
 
 export const QUALITY = {
   qualityMode: Mode, height: Height, codec: Codec, rateControl: Rate, fps: Fps, recordingQuality: Recordings, recordingFormat: Format,
-  encoder: Encoder, effort: Effort, audioKbps: AudioRate,
+  pausePreview: PausePreview, encoder: Encoder, effort: Effort, audioKbps: AudioRate,
 }
 
 /** Clips and recordings side by side, because they can be made differently. */

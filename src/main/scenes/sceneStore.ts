@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { copyFileSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import type { Log, SceneStore } from '../contracts'
-import type { AudioChannel, AudioSettings, Layer, LayerEffects, LayerKind, Rect, SceneCollection } from '@shared/types'
+import type { AudioChannel, AudioSettings, Layer, LayerEffects, LayerKind, Platform, QuickSource, Rect, SceneCollection } from '@shared/types'
 import { CANVAS, PRIMARY_DISPLAY } from '@shared/constants'
 import { defaultAudio } from '@shared/defaults'
 import { AppError } from '@shared/errors'
@@ -57,7 +57,14 @@ function checkEffects({ crop, opacity, shape, removeColor, brightness, contrast,
   if (!good) invalid(`The effects of "${name}" cannot be used. Reset them and try again.`)
 }
 
-function checkScenes({ scenes, activeSceneId }: SceneCollection): void {
+function checkQuick({ name, source }: QuickSource): void {
+  const id = source?.kind === 'display' ? source.displayId : source?.kind === 'window' ? source.windowId : null
+  if (typeof name !== 'string' || typeof id !== 'string' || !id) invalid('That screen or window cannot be used. Choose another one.')
+}
+
+function checkScenes({ scenes, activeSceneId, quick }: SceneCollection): void {
+  if (quick) checkQuick(quick)
+
   if (!scenes.length) invalid('Keep at least one scene. Add another one before deleting this.')
   checkUnique(scenes.map((scene) => scene.id), 'Two scenes are copies with the same identity. Delete one and add it again.')
   if (!scenes.some((scene) => scene.id === activeSceneId)) invalid('The selected scene no longer exists. Pick another scene.')
@@ -102,8 +109,8 @@ function writeAtomically(file: string, text: string): void {
   }
 }
 
-export function createSceneStore(options: { file: string; log: Log }): SceneStore {
-  const { file, log } = options
+export function createSceneStore(options: { file: string; platform: Platform; log: Log }): SceneStore {
+  const { file, platform, log } = options
   let saved = load()
 
   function load(): Saved {
@@ -117,7 +124,10 @@ export function createSceneStore(options: { file: string; log: Log }): SceneStor
       return fresh
     }
     try {
-      return read(JSON.parse(text))
+      const { scenes, audio } = read(JSON.parse(text))
+      // macOS numbers its windows anew each time, so by now the number may belong to something that should stay private.
+      const outdated = platform === 'darwin' && scenes.quick?.source.kind === 'window'
+      return { scenes: outdated ? { ...scenes, quick: null } : scenes, audio }
     } catch (error) {
       log('scenes', 'The scenes file is damaged; keeping a copy and starting again', error)
       return replaceDamaged()
@@ -171,8 +181,9 @@ export function createSceneStore(options: { file: string; log: Log }): SceneStor
       if (!saved.scenes.scenes.some((scene) => scene.id === sceneId)) {
         throw new AppError('scene_not_found', 'That scene no longer exists. Pick another scene.')
       }
-      return save({ ...saved.scenes, activeSceneId: sceneId })
+      return save({ ...saved.scenes, activeSceneId: sceneId, quick: null })
     },
+    showSource: (quick) => save({ ...saved.scenes, quick }),
     getAudio,
     setAudio(audio) {
       checkAudio(audio)
@@ -187,7 +198,8 @@ export function createSceneStore(options: { file: string; log: Log }): SceneStor
         log('scenes', 'These scenes cannot be used', error)
         throw new AppError('invalid_scenes', 'The scenes in that file cannot be used.')
       }
-      store(next)
+      // Picked for the moment, and perhaps on another computer.
+      store({ ...next, scenes: { ...next.scenes, quick: null } })
     },
   }
 }

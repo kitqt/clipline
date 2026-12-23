@@ -26,6 +26,8 @@ function fakeOsn(options: { encoders?: string[]; types?: string[]; brokenEncoder
   const counts = { totalFrames: 0, laggedFrames: 0 }
   const outputs: Record<'recording' | 'replay', any> = { recording: null, replay: null }
   const sessionVideo = { video: null as any, encodedFrames: 0, skippedFrames: 0 }
+  const spare = { ...sessionVideo }
+  const videos = [spare, sessionVideo]
   let onMeters: (levels: OsnLevel[]) => void = () => undefined
   const signal = (output: OsnOutput, type: string, code = 0, error = ''): void =>
     output.signalHandler({ type: 'x', signal: type, code, error } satisfies OsnSignal)
@@ -90,7 +92,7 @@ function fakeOsn(options: { encoders?: string[]; types?: string[]; brokenEncoder
     },
     Global: { multipleRendering: true, get totalFrames() { return counts.totalFrames }, get laggedFrames() { return counts.laggedFrames }, setOutputSource: (channel: number, source: unknown) => channels.set(channel, source) },
     AudioFactory: { audioContext: null },
-    VideoFactory: { create: () => sessionVideo },
+    VideoFactory: { create: () => videos.shift() },
     SceneFactory: {
       create: (name: string) => {
         const items: any[] = []
@@ -181,7 +183,7 @@ function fakeOsn(options: { encoders?: string[]; types?: string[]; brokenEncoder
   const open = (type: string) => inputs.filter((input) => input.type === type && !input.released)
   return {
     osn: osn as unknown as Osn, log, inputs, channels, outputs, open, signal, filters, holders, tracks, counts,
-    video: sessionVideo,
+    video: sessionVideo, spare,
     meters: (levels: OsnLevel[]) => onMeters(levels),
     onScreen: () => (channels.get(0) as { items: any[] }).items,
   }
@@ -593,8 +595,9 @@ describe('looks', () => {
     width = 800
     vi.advanceTimersByTime(300)
     expect(item.crop.left).toBe(400)
+    const watching = vi.getTimerCount()
     session.applyScenes(scenesOf(CAMERA), ALL)
-    expect(vi.getTimerCount()).toBe(0)
+    expect(vi.getTimerCount()).toBe(watching - 1)
   })
 
   it('moves everything along when files become larger', () => {
@@ -656,6 +659,7 @@ describe('scenes on Windows', () => {
     const fake = fakeOsn({ types: WINDOWS_TYPES, blankDisplays: true })
     const session = sessionOn(fake, 'win32')
     session.start(configOf(), ALL)
+    session.showPreview({ window: new Uint8Array(8), area: { x: 0, y: 0, width: 160, height: 90 } })
     const [display] = fake.open('monitor_capture')
     display!.showing = false
     vi.advanceTimersByTime(5_000)
@@ -763,6 +767,87 @@ describe('sound', () => {
     sessionOn(fake).start(configOf(), ALL)
     fake.meters([{ sourceName: fake.open('coreaudio_input_capture')[0]!.name, peak: [-30] }, { sourceName: 'layer 1', peak: [0] }])
     expect(levels).toEqual([{ system: 0, mic: 0.5 }])
+  })
+})
+
+describe('resting', () => {
+  const AREA = { window: new Uint8Array(8), area: { x: 0, y: 0, width: 160, height: 90 } }
+  const onAir = (fake: ReturnType<typeof fakeOsn>): boolean => !!fake.channels.get(0)
+  const begin = (change: Partial<EngineConfig> = {}) => {
+    vi.useFakeTimers()
+    const fake = fakeOsn()
+    const session = sessionOn(fake)
+    session.start(configOf(change), ALL)
+    return { fake, session }
+  }
+
+  it('draws and captures nothing while nobody clips, records or looks', async () => {
+    const { fake, session } = begin()
+    expect(onAir(fake)).toBe(true)
+    vi.advanceTimersByTime(5_000)
+    expect(onAir(fake)).toBe(false)
+    session.showPreview(AREA)
+    expect(onAir(fake)).toBe(true)
+    vi.advanceTimersByTime(60_000)
+    expect(onAir(fake)).toBe(true)
+    session.hidePreview()
+    vi.advanceTimersByTime(4_900)
+    expect(onAir(fake)).toBe(true)
+    vi.advanceTimersByTime(100)
+    expect(onAir(fake)).toBe(false)
+    // Everything is kept, so that it is back at once.
+    expect(fake.open('mac_screen_capture')).toHaveLength(1)
+  })
+
+  it('never rests during clipping or a recording', async () => {
+    const { fake, session } = begin()
+    await session.startBuffer()
+    vi.advanceTimersByTime(60_000)
+    expect(onAir(fake)).toBe(true)
+    await session.startRecording()
+    await session.stopBuffer()
+    vi.advanceTimersByTime(60_000)
+    expect(onAir(fake)).toBe(true)
+    await session.stopRecording()
+    vi.advanceTimersByTime(5_000)
+    expect(onAir(fake)).toBe(false)
+  })
+
+  it('gives the captures a moment before a clip, a recording or a screenshot begins', async () => {
+    const { fake, session } = begin()
+    vi.advanceTimersByTime(5_000)
+    const starting = session.startBuffer()
+    expect(onAir(fake)).toBe(true)
+    await vi.advanceTimersByTimeAsync(290)
+    expect(fake.log).not.toContain('replay start')
+    await vi.advanceTimersByTimeAsync(20)
+    await starting
+    expect(fake.log).toContain('replay start')
+    await session.stopBuffer()
+    vi.advanceTimersByTime(5_000)
+    const shooting = session.screenshot()
+    await vi.advanceTimersByTimeAsync(310)
+    expect(await shooting).toBe(join(folder, 'Screenshot x.png'))
+    vi.advanceTimersByTime(5_000)
+    expect(onAir(fake)).toBe(false)
+  })
+
+  it('comes back with the scene that was chosen meanwhile', () => {
+    const { fake, session } = begin({ transition: 'fade' })
+    vi.advanceTimersByTime(5_000)
+    const two: SceneCollection = { activeSceneId: 't', scenes: [...scenesOf(DISPLAY).scenes, { id: 't', name: 'T', hotkey: null, layers: [PICTURE] }] }
+    session.applyScenes(two, ALL)
+    expect(onAir(fake)).toBe(false)
+    session.showPreview(AREA)
+    const fade = fake.channels.get(0) as { child: { items: any[] }; fades: number }
+    expect(fade.child.items[0].input.type).toBe('image_source')
+    expect(fade.fades).toBe(0)
+  })
+
+  it('makes a tiny first output, because the engine draws that one twice', () => {
+    const { fake } = begin()
+    expect(fake.spare.video).toMatchObject({ baseWidth: 64, outputHeight: 64, fpsNum: 60 })
+    expect(fake.video.video).toMatchObject({ baseWidth: 1920, outputHeight: 720 })
   })
 })
 

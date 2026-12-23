@@ -3,6 +3,7 @@ import { clipQuality, recordingQuality } from '@shared/bitrate'
 import { canEditPicture } from '@shared/clips'
 import { APP_NAME, DISCORD_LIMIT_BYTES, MIN_CLIP_SEC } from '@shared/constants'
 import { AppError } from '@shared/errors'
+import { forRecorder, shownScene } from '@shared/scenes'
 import { wouldBeBlack } from '@shared/screenAccess'
 import type { Clip, EngineStatus, SceneCollection, Settings } from '@shared/types'
 import type {
@@ -48,8 +49,7 @@ export function createActions(options: {
   }
   /** Without screen access macOS hands over a black, silent picture, and the clip would look saved but be useless. */
   const requireScreen = (): void => {
-    const { scenes: all, activeSceneId } = scenes.get()
-    if (engine.status().isFake || !wouldBeBlack(all.find(({ id }) => id === activeSceneId), permissions.get().screen)) return
+    if (engine.status().isFake || !wouldBeBlack(shownScene(scenes.get()), permissions.get().screen)) return
     throw new AppError(
       'no_screen_access',
       `${APP_NAME} is not allowed to see your screen, so clips would be black. Allow it in System Settings under Privacy & Security, Screen & System Audio Recording. Then reopen ${APP_NAME}.`,
@@ -112,7 +112,7 @@ export function createActions(options: {
 
   const activateScene = async (id: string): Promise<SceneCollection> => {
     const next = scenes.activate(id)
-    if (installed()) await engine.applyScenes(next)
+    if (installed()) await engine.applyScenes(forRecorder(next))
     onScenes(next)
     return next
   }

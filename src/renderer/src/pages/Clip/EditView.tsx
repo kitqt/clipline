@@ -167,7 +167,7 @@ export function EditView({ clip, startMs, place }: ViewProps) {
   const nothing = isSame(draft, fresh) && choices.format === 'mp4' && choices.size === 'original' && !choices.maxHeight && !choices.fps
   return (
     <>
-      <header className="clip-bar">
+      <header className="clip-bar" data-keep>
         <Button tone="quiet" icon={<ArrowLeft />} onClick={askToLeave}>Back to clip</Button>
         <span className="clip-bar-line" />
         <h1>{clip.title}</h1>

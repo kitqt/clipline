@@ -96,6 +96,12 @@ describe('without permission to see the screen', () => {
   })
 })
 
+it('switching to a scene tells the recorder and the window', async () => {
+  await app.actions.activateScene('main')
+  expect(app.engine.applyScenes).toHaveBeenCalledWith(expect.objectContaining({ activeSceneId: 'main' }))
+  expect(app.onScenes).toHaveBeenCalledWith(expect.objectContaining({ activeSceneId: 'main' }))
+})
+
 describe('a recording', () => {
   it('begun in our own window is named after the program in front at the end', async () => {
     app.frontApp.mockResolvedValueOnce(null).mockResolvedValue('Celeste')

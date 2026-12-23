@@ -51,14 +51,22 @@ export function rankEncoders(available: readonly string[], codec: VideoCodec = '
   return chosen ? [chosen, ...ranked.filter((choice) => choice !== chosen)] : ranked
 }
 
-/** Left empty where the encoder's own choice is the balanced one. AMD's own choice for H.264 and HEVC is already its best. */
+/**
+ * All of this happens while a game wants the same graphics card, so the balanced choice is well below OBS's own, which is
+ * made for streams. On an NVIDIA card it takes less than half of the encoder's time: preset 3 instead of 5, and one pass.
+ * Looking ahead, and OBS's "adaptive quantization", are not even done by the encoder: they take shaders and video memory.
+ * Without B-frames, the fastest choice keeps 4 pictures in video memory instead of 12.
+ */
 const EFFORTS: Record<Family, Partial<Record<EncoderEffort, object>>> = {
   apple: { speed: { bframes: false }, quality: { spatial_aq_mode: 3 } },
-  // The encoder that resizes knows the same presets under the second name.
-  nvidia: { speed: { preset: 'p2', preset2: 'p2', multipass: 'disabled' }, quality: { preset: 'p7', preset2: 'p7', multipass: 'fullres' } },
-  amd: { speed: { preset: 'speed' } },
-  intel: { speed: { target_usage: 'TU7' }, quality: { target_usage: 'TU2' } },
+  nvidia: { speed: { ...nvidia('p1', 'disabled', false), bf: 0 }, balanced: nvidia('p3', 'disabled', false), quality: nvidia('p5', 'qres', true) },
+  amd: { speed: { preset: 'speed' }, balanced: { preset: 'balanced' }, quality: { preset: 'quality' } },
+  intel: { speed: { target_usage: 'TU7' }, balanced: { target_usage: 'TU6' }, quality: { target_usage: 'TU4' } },
   processor: { speed: { preset: 'superfast' }, balanced: { preset: 'veryfast' }, quality: { preset: 'fast' } },
+}
+function nvidia(preset: string, multipass: string, adaptive: boolean): object {
+  // The encoder that resizes knows two of these under a second name.
+  return { preset, preset2: preset, multipass, lookahead: false, adaptive_quantization: adaptive, psycho_aq: adaptive }
 }
 /** Intel's encoder counts no further. */
 const INTEL_MAX_KBPS = 65_000

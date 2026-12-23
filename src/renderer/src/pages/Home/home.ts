@@ -2,23 +2,27 @@
 import { chooseQuality, clipQuality, estimateBytes, longestClipSec } from '@shared/bitrate'
 import { CLIP_LENGTHS_SEC, DISCORD_LIMIT_BYTES, PRIMARY_DISPLAY } from '@shared/constants'
 import { canPost } from '@shared/discord'
+import { findWindow } from '@shared/scenes'
 import type {
-  CaptureOptions, DiscordConnection, EngineStatus, Layer, PermissionKind, Permissions, QualityMode, Scene, Settings, StorageInfo, UploadsState,
+  CaptureOptions, DiscordConnection, DisplayOption, EngineStatus, Layer, PermissionKind, Permissions, QualityMode, QuickSource, Scene, Settings, StorageInfo,
+  UploadsState, WindowOption,
 } from '@shared/types'
 import { formatSize, lengthInWords } from '@/lib/format'
 
 /* ---------- The picture ---------- */
 
 /** What stands where the live picture goes. Only 'live' is the picture itself; everything before 'off' means that nothing can be saved */
-export type View = 'missing' | 'crashed' | 'no_screen' | 'starting' | 'off' | 'test' | 'empty' | 'hidden' | 'failed' | 'live'
+export type View = 'missing' | 'crashed' | 'no_screen' | 'starting' | 'off' | 'test' | 'empty' | 'hidden' | 'failed' | 'paused' | 'live'
 
-export function viewOf(engine: Pick<EngineStatus, 'state' | 'clipping' | 'recording' | 'isFake'>, { blocked, scene, hidden, failed }: {
+export function viewOf(engine: Pick<EngineStatus, 'state' | 'clipping' | 'recording' | 'isFake'>, { blocked, scene, hidden, failed, away }: {
   /** The app may not see the screen and has nothing else to show */
   blocked: boolean
   scene: Scene | undefined
   /** Switched off by the person, to save power */
   hidden: boolean
   failed: boolean
+  /** Another app is in front, and the picture waits meanwhile */
+  away: boolean
 }): View {
   if (engine.state === 'missing' || engine.state === 'crashed') return engine.state
   if (blocked) return 'no_screen'
@@ -27,7 +31,8 @@ export function viewOf(engine: Pick<EngineStatus, 'state' | 'clipping' | 'record
   if (engine.isFake) return 'test'
   if (scene && !scene.layers.some((layer) => layer.visible)) return 'empty'
   if (hidden) return 'hidden'
-  return failed ? 'failed' : 'live'
+  if (failed) return 'failed'
+  return away ? 'paused' : 'live'
 }
 
 /** "the last 30 seconds", "the last minute", "the last 2 minutes" */
@@ -54,13 +59,24 @@ export function layerProblem({ name, source }: Layer, options: CaptureOptions | 
     case 'display':
       return source.displayId !== PRIMARY_DISPLAY && gone(options.displays, source.displayId) ? problem('That display is not connected.') : null
     case 'window':
-      return gone(options.windows, source.windowId) ? problem('That window is closed.') : null
+      return !findWindow(options.windows, source.windowId) ? problem('That window is closed.') : null
     case 'webcam':
       return gone(options.cameras, source.deviceId) ? problem('That camera is not connected.') : null
     default:
       return null
   }
 }
+
+/* ---------- Source ---------- */
+
+/** Whether clips show this display and nothing else */
+export const isShown = (quick: QuickSource | null | undefined, { id, primary }: DisplayOption): boolean =>
+  quick?.source.kind === 'display' && (quick.source.displayId === id || (primary && quick.source.displayId === PRIMARY_DISPLAY))
+
+const FIRST_WINDOWS = 6
+/** So many windows can be open that the scenes below them would be out of sight. The chosen one is always among the first. */
+export const firstWindows = (windows: WindowOption[], chosen?: WindowOption): WindowOption[] =>
+  (chosen && windows.indexOf(chosen) >= FIRST_WINDOWS ? [chosen, ...windows] : windows).slice(0, FIRST_WINDOWS)
 
 /* ---------- Length and quality ---------- */
 

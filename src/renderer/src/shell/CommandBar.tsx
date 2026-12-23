@@ -5,6 +5,7 @@ import {
 import { estimateBytes } from '@shared/bitrate'
 import { CLIP_LENGTHS_SEC } from '@shared/constants'
 import { mainServer, openServers, placeName } from '@shared/discord'
+import { shownScene } from '@shared/scenes'
 import { useMenu, usePopover, type MenuEntry } from '@/components/Menu'
 import { Button, IconButton, KeyCaps, Switch } from '@/components/ui'
 import { useCapture, useRecordingTime } from '@/components/useCapture'
@@ -15,17 +16,19 @@ import { noAutomatic, signedInWords } from '@/lib/servers'
 import { useApp } from '@/lib/store'
 import { postingOf } from '@/pages/Home/home'
 import { Brand } from './Brand'
-import type { ReactNode } from 'react'
+import { useFit } from './useFit'
+import { useRef, type ReactNode } from 'react'
 import './CommandBar.css'
 
 export function CommandBar({ children }: { children: ReactNode }) {
   const capture = useCapture()
-  const { engine } = useApp()
+  const space = useRef<HTMLDivElement>(null)
+  const bar = useFit(space)
   return (
-    <header className="bar" aria-label="Capture" data-recording={engine.recording || undefined}>
+    <header className="bar" aria-label="Capture" ref={bar}>
       <Brand />
       {children}
-      <div className="bar-space" />
+      <div className="bar-space" ref={space} />
       <Uploads />
       <div className="bar-line" />
       <Mic />
@@ -101,7 +104,7 @@ function Recording({ capture: { canRecord, toggleRecording, addMarker } }: { cap
   const time = useRecordingTime()
   if (!engine.recording) {
     return (
-      <Button icon={<RecordIcon weight="fill" className="bar-record-sign" />} disabled={!canRecord} data-tip="Record until you stop, for longer videos" onClick={() => void toggleRecording()}>
+      <Button className="btn bar-record" aria-label="Record" icon={<RecordIcon weight="fill" className="bar-record-sign" />} disabled={!canRecord} data-tip="Record until you stop, for longer videos" onClick={() => void toggleRecording()}>
         Record
       </Button>
     )
@@ -113,7 +116,7 @@ function Recording({ capture: { canRecord, toggleRecording, addMarker } }: { cap
         <Stop weight="fill" />
         <span>{formatDuration(time)}</span>
       </button>
-      <Button icon={<Flag />} data-tip="Mark this moment, so you can jump to it later" onClick={addMarker}>
+      <Button className="btn bar-mark" aria-label={engine.markers ? `Mark (${engine.markers})` : 'Mark'} icon={<Flag />} data-tip="Mark this moment, so you can jump to it later" onClick={addMarker}>
         {engine.markers ? `Mark (${engine.markers})` : 'Mark'}
         {keys && <KeyCaps accelerator={keys} />}
       </Button>
@@ -128,7 +131,7 @@ export function SceneChoice() {
   const { open, menu, isOpen } = useMenu('Scene', () =>
     (scenes?.scenes ?? []).map((scene) => ({
       label: scene.name,
-      checked: scene.id === scenes?.activeSceneId,
+      checked: !scenes?.quick && scene.id === scenes?.activeSceneId,
       hint: scene.hotkey && <KeyCaps accelerator={scene.hotkey} />,
       onSelect: () => void attempt(() => call('scenes:activate', scene.id)),
     })), 'end')
@@ -137,7 +140,7 @@ export function SceneChoice() {
   return (
     <>
       <Button tone="quiet" icon={<Stack />} data-tip="Switch scene" aria-haspopup="menu" aria-expanded={isOpen} onClick={open}>
-        <span className="bar-scene">{scenes.scenes.find(({ id }) => id === scenes.activeSceneId)?.name}</span>
+        <span className="bar-scene">{shownScene(scenes)?.name}</span>
         <CaretDown className="caret" weight="bold" />
       </Button>
       {menu}
